@@ -1,4 +1,4 @@
-<?php // Model Eloquent untuk tabel media beserta relasi pengoleksi, accessor, dan filter judul.
+<?php // Model Eloquent untuk tabel media beserta relasi creator, pengoleksi, accessor, cover URL, dan filter judul.
 
 namespace App\Models;
 
@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Media extends Model
@@ -18,6 +19,7 @@ class Media extends Model
     protected $table = 'media';
 
     protected $fillable = [
+        'user_id',
         'title',
         'type',
         'genre',
@@ -26,6 +28,7 @@ class Media extends Model
         'total_units',
         'status',
         'release_year',
+        'cover_path',
     ];
 
     protected $casts = [
@@ -33,15 +36,27 @@ class Media extends Model
         'release_year' => 'integer',
     ];
 
-    // Format angka menjadi Episode (Anime) atau Volume (Manga) sesuai konsep Modul 3.
+    // Format angka menjadi Episode (Anime), Volume (Manga), atau Menit (Movie).
     protected function unitLabel(): Attribute
     {
         return Attribute::make(
-            get: fn () => sprintf(
-                '%d %s',
-                $this->total_units,
-                strtolower((string) $this->type) === 'manga' ? 'Volume' : 'Episode'
-            ),
+            get: function (): string {
+                $unit = match (strtolower((string) $this->type)) {
+                    'manga' => 'Volume',
+                    'movie' => 'Menit',
+                    default => 'Episode',
+                };
+
+                return sprintf('%d %s', $this->total_units, $unit);
+            },
+        );
+    }
+
+    // Ubah path relatif di disk public menjadi URL lengkap yang bisa dibuka di browser.
+    protected function coverUrl(): Attribute
+    {
+        return Attribute::make(
+            get: fn (): ?string => $this->cover_path ? asset('storage/' . $this->cover_path) : null,
         );
     }
 
@@ -67,6 +82,13 @@ class Media extends Model
         return $query->whereRaw('LOWER(type) = ?', [strtolower($type)]);
     }
 
+    // Relasi ke akun creator yang mengunggah konten ini di Creator Studio.
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    // Relasi many-to-many ke pengguna yang menyimpan media ini di koleksinya.
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'media_user')

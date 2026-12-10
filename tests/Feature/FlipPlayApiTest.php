@@ -1,52 +1,108 @@
-<?php // Pengujian otomatis seluruh skenario berhasil dan gagal pada endpoint API FlipPlay.
+<?php // Pengujian otomatis seluruh fitur Modul 4 dan Modul 5 (JWT, Middleware, Role, Creator Studio, File Upload, dan CORS).
 
 namespace Tests\Feature;
 
 use App\Models\Media;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class FlipPlayApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_can_create_media_and_reject_empty_or_duplicate_title(): void
+    private function createAccount(string $role = 'user', string $email = 'user@flipplay.test'): User
     {
-        $payload = [
-            'title' => 'Blue Period',
-            'type' => 'Manga',
-            'genre' => 'Drama, Slice of Life',
-            'creator' => 'Tsubasa Yamaguchi',
-            'synopsis' => 'Siswa SMA menemukan hasrat melukis dan berjuang masuk universitas seni Tokyo.',
-            'total_units' => 15,
-            'status' => 'Ongoing',
-            'release_year' => 2017,
-        ];
-
-        $this->postJson('/api/media', $payload)
-            ->assertStatus(201)
-            ->assertJsonPath('data.title', 'Blue Period')
-            ->assertJsonPath('data.format_detail', '15 Volume');
-
-        $this->postJson('/api/media', ['title' => ''])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['title', 'type', 'genre', 'creator', 'total_units', 'status']);
-
-        $this->postJson('/api/media', $payload)
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['title']);
+        return User::create([
+            'name' => ucfirst($role) . ' Test',
+            'username' => str_replace(['@', '.'], '_', $email),
+            'email' => $email,
+            'password' => Hash::make('password123'),
+            'role' => $role,
+        ]);
     }
 
-    public function test_can_list_filter_show_update_and_delete_media(): void
+    private function resetJwtGuard(): void
     {
-        $user = User::create([
-            'name' => 'Nadif',
-            'username' => 'nadif',
-            'email' => 'nadif@flipplay.test',
-        ]);
+        auth('api')->forgetUser();
+        app('tymon.jwt')->unsetToken();
+    }
+
+    private function loginAndGetToken(string $email): string
+    {
+        $response = $this->postJson('/api/login', [
+            'email' => $email,
+            'password' => 'password123',
+        ])->assertStatus(200);
+
+        // Reset cache token di singleton guard agar pengujian banyak user dalam satu proses akurat.
+        $this->resetJwtGuard();
+
+        return (string) $response->json('token');
+    }
+
+    public function test_jwt_auth_flow_register_login_me_and_logout(): void
+    {
+        // Uji endpoint register (public route) membuat akun baru dan mengembalikan 201.
+        $this->postJson('/api/register', [
+            'name' => 'Budi Santoso',
+            'username' => 'budisantoso',
+            'email' => 'budi@flipplay.test',
+            'password' => 'rahasia123',
+            'role' => 'user',
+        ])
+            ->assertStatus(201)
+            ->assertJsonPath('user.email', 'budi@flipplay.test')
+            ->assertJsonPath('user.role', 'user')
+            ->assertJsonMissingPath('user.password');
+
+        // Akses /api/me tanpa token harus ditolak 401 oleh middleware auth:api.
+        $this->getJson('/api/me')->assertStatus(401);
+
+        // Login gagal dengan password salah mengembalikan 401.
+        $this->postJson('/api/login', [
+            'email' => 'budi@flipplay.test',
+            'password' => 'salah123',
+        ])->assertStatus(401);
+
+        // Login berhasil mengembalikan token JWT.
+        $loginResponse = $this->postJson('/api/login', [
+            'email' => 'budi@flipplay.test',
+            'password' => 'rahasia123',
+        ])
+            ->assertStatus(200)
+            ->assertJsonStructure(['message', 'user', 'token', 'token_type']);
+
+        $token = $loginResponse->json('token');
+
+        // Akses /api/me dengan Bearer Token mengembalikan profil pengguna aktif.
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('/api/me')
+            ->assertStatus(200)
+            ->assertJsonPath('user.email', 'budi@flipplay.test');
+
+        // Logout menonaktifkan token JWT sehingga tidak bisa dipakai lagi.
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->postJson('/api/logout')
+            ->assertStatus(200);
+
+        $this->flushHeaders();
+        $this->resetJwtGuard();
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('/api/me')
+            ->assertStatus(401);
+    }
+
+    public function test_public_routes_and_protected_collection_routes(): void
+    {
+        $creator = $this->createAccount('creator', 'creator@flipplay.test');
+        $user = $this->createAccount('user', 'user@flipplay.test');
 
         $frieren = Media::create([
+            'user_id' => $creator->id,
             'title' => "Frieren: Beyond Journey's End",
             'type' => 'Anime',
             'genre' => 'Adventure, Fantasy',
@@ -57,103 +113,172 @@ class FlipPlayApiTest extends TestCase
             'release_year' => 2023,
         ]);
 
-        Media::create([
-            'title' => 'Witch Hat Atelier',
-            'type' => 'Manga',
-            'genre' => 'Fantasy',
-            'creator' => 'Kamome Shirahama',
-            'synopsis' => 'Rahasia lingkaran sihir.',
-            'total_units' => 13,
-            'status' => 'Ongoing',
-            'release_year' => 2016,
-        ]);
-
-        $user->media()->attach($frieren->id);
-
+        // Public route tetap bisa diakses tanpa token JWT.
         $this->getJson('/api/media')
             ->assertStatus(200)
-            ->assertJsonCount(2, 'data');
+            ->assertJsonCount(1, 'data');
 
         $this->getJson('/api/media?title=Frieren')
             ->assertStatus(200)
-            ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.title', "Frieren: Beyond Journey's End");
 
         $this->getJson("/api/media/{$frieren->id}")
             ->assertStatus(200)
-            ->assertJsonPath('data.collectors_count', 1)
-            ->assertJsonPath('data.collected_by.0.username', 'nadif');
+            ->assertJsonPath('data.title', "Frieren: Beyond Journey's End");
 
-        $this->getJson('/api/media/9999')
-            ->assertStatus(404);
+        // Protected route koleksi harus ditolak 401 jika belum login.
+        $this->getJson('/api/my-collection')->assertStatus(401);
+        $this->postJson('/api/my-collection', ['media_id' => $frieren->id])->assertStatus(401);
 
-        $this->putJson("/api/media/{$frieren->id}", [
-            'title' => "Frieren: Beyond Journey's End",
-            'type' => 'Anime',
-            'genre' => 'Adventure, Fantasy, Drama',
-            'creator' => 'Kanehito Yamada',
-            'synopsis' => 'Perjalanan penyihir elf setelah era pahlawan usai.',
-            'total_units' => 29,
-            'status' => 'Completed',
-            'release_year' => 2023,
-        ])
-            ->assertStatus(200)
-            ->assertJsonPath('data.total_units', 29);
+        // Setelah login sebagai user, operasi koleksi pribadi berjalan normal.
+        $userToken = $this->loginAndGetToken($user->email);
 
-        $this->patchJson("/api/media/{$frieren->id}", ['total_units' => 30])
-            ->assertStatus(200)
-            ->assertJsonPath('data.total_units', 30)
-            ->assertJsonPath('data.format_detail', '30 Episode');
-
-        $this->deleteJson("/api/media/{$frieren->id}")
-            ->assertStatus(200)
-            ->assertJsonPath('message', 'Media berhasil dihapus dari sistem FlipPlay.');
-
-        $this->assertDatabaseMissing('media', ['id' => $frieren->id]);
-        $this->assertDatabaseMissing('media_user', ['media_id' => $frieren->id]);
-    }
-
-    public function test_collection_custom_actions_handle_happy_and_failure_paths(): void
-    {
-        $user = User::create([
-            'name' => 'Nadif',
-            'username' => 'nadif',
-            'email' => 'nadif@flipplay.test',
-        ]);
-
-        $media = Media::create([
-            'title' => 'SPY x FAMILY',
-            'type' => 'Anime',
-            'genre' => 'Action, Comedy',
-            'creator' => 'Tatsuya Endo',
-            'synopsis' => 'Keluarga samaran mata-mata.',
-            'total_units' => 37,
-            'status' => 'Ongoing',
-            'release_year' => 2022,
-        ]);
-
-        $this->postJson("/api/users/{$user->id}/collection", ['media_id' => $media->id])
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->postJson('/api/my-collection', ['media_id' => $frieren->id])
             ->assertStatus(200)
             ->assertJsonPath('data.collection_count', 1);
 
-        $this->postJson("/api/users/{$user->id}/collection", ['media_id' => $media->id])
-            ->assertStatus(409)
-            ->assertJsonPath('message', 'Media sudah ada di koleksi pengguna ini.');
+        // Menambahkan media yang sama dua kali tetap ditolak dengan 409 Conflict.
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->postJson('/api/my-collection', ['media_id' => $frieren->id])
+            ->assertStatus(409);
 
-        $this->postJson("/api/users/{$user->id}/collection", ['media_id' => 9999])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['media_id']);
-
-        $this->getJson("/api/users/{$user->id}/collection")
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->getJson('/api/my-collection')
             ->assertStatus(200)
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('user.username', 'nadif');
+            ->assertJsonCount(1, 'data');
 
-        $this->deleteJson("/api/users/{$user->id}/collection/{$media->id}")
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->deleteJson("/api/my-collection/{$frieren->id}")
             ->assertStatus(200)
             ->assertJsonPath('data.collection_count', 0);
+    }
 
-        $this->deleteJson("/api/users/{$user->id}/collection/{$media->id}")
-            ->assertStatus(404);
+    public function test_role_based_access_blocks_regular_user_from_creator_studio(): void
+    {
+        $user = $this->createAccount('user', 'member@flipplay.test');
+        $userToken = $this->loginAndGetToken($user->email);
+
+        // Role user ditolak dengan 403 Forbidden saat mengakses Creator Studio maupun POST media.
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->getJson('/api/creator/media')
+            ->assertStatus(403);
+
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->postJson('/api/creator/media', [
+                'title' => 'Blue Period',
+                'type' => 'Manga',
+                'genre' => 'Drama',
+                'creator' => 'Tsubasa Yamaguchi',
+                'total_units' => 15,
+                'status' => 'Ongoing',
+            ])
+            ->assertStatus(403);
+    }
+
+    public function test_creator_studio_crud_ownership_and_file_upload_validation(): void
+    {
+        Storage::fake('public');
+
+        $creatorA = $this->createAccount('creator', 'creatora@flipplay.test');
+        $creatorB = $this->createAccount('creator', 'creatorb@flipplay.test');
+        $tokenA = $this->loginAndGetToken($creatorA->email);
+        $tokenB = $this->loginAndGetToken($creatorB->email);
+
+        // Validasi file upload gagal (422) jika file bukan gambar.
+        $this->withHeader('Authorization', "Bearer {$tokenA}")
+            ->post('/api/creator/media', [
+                'title' => 'Dokumen Bukan Gambar',
+                'type' => 'Manga',
+                'genre' => 'Action',
+                'creator' => 'Tester',
+                'total_units' => 10,
+                'status' => 'Ongoing',
+                'cover' => UploadedFile::fake()->create('bukan-gambar.pdf', 100, 'application/pdf'),
+            ], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['cover']);
+
+        // Validasi file upload gagal (422) jika ukuran gambar melebihi 2 MB (2048 KB).
+        $this->withHeader('Authorization', "Bearer {$tokenA}")
+            ->post('/api/creator/media', [
+                'title' => 'Gambar Terlalu Besar',
+                'type' => 'Anime',
+                'genre' => 'Fantasy',
+                'creator' => 'Tester',
+                'total_units' => 12,
+                'status' => 'Ongoing',
+                'cover' => UploadedFile::fake()->image('besar.jpg')->size(3000),
+            ], ['Accept' => 'application/json'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['cover']);
+
+        // Buat konten di Creator Studio lengkap dengan unggahan gambar cover valid.
+        $createResponse = $this->withHeader('Authorization', "Bearer {$tokenA}")
+            ->post('/api/creator/media', [
+                'title' => 'Blue Period',
+                'type' => 'Manga',
+                'genre' => 'Drama, Slice of Life',
+                'creator' => 'Tsubasa Yamaguchi',
+                'synopsis' => 'Siswa SMA menemukan hasrat melukis.',
+                'total_units' => 15,
+                'status' => 'Ongoing',
+                'release_year' => 2017,
+                'cover' => UploadedFile::fake()->image('blue-period.jpg', 400, 600),
+            ], ['Accept' => 'application/json'])
+            ->assertStatus(201)
+            ->assertJsonPath('data.title', 'Blue Period')
+            ->assertJsonPath('data.user_id', $creatorA->id);
+
+        $mediaId = $createResponse->json('data.id');
+        $firstCoverPath = $createResponse->json('data.cover_path');
+        $this->assertNotNull($firstCoverPath);
+        $this->assertStringContainsString('/storage/covers/', (string) $createResponse->json('data.cover_url'));
+        Storage::disk('public')->assertExists($firstCoverPath);
+
+        // Creator B tidak boleh mengubah atau menghapus konten milik Creator A (403 Forbidden).
+        $this->resetJwtGuard();
+        $this->withHeader('Authorization', "Bearer {$tokenB}")
+            ->patchJson("/api/creator/media/{$mediaId}", ['total_units' => 20])
+            ->assertStatus(403);
+
+        // Creator A dapat melihat daftar kontennya, memperbarui teks, dan mengganti cover.
+        $this->resetJwtGuard();
+        $this->withHeader('Authorization', "Bearer {$tokenA}")
+            ->getJson('/api/creator/media')
+            ->assertStatus(200)
+            ->assertJsonCount(1, 'data');
+
+        $this->withHeader('Authorization', "Bearer {$tokenA}")
+            ->patchJson("/api/creator/media/{$mediaId}", ['total_units' => 16])
+            ->assertStatus(200)
+            ->assertJsonPath('data.total_units', 16);
+
+        $uploadResponse = $this->withHeader('Authorization', "Bearer {$tokenA}")
+            ->post("/api/creator/media/{$mediaId}/cover", [
+                'cover' => UploadedFile::fake()->image('cover-baru.png', 500, 700),
+            ], ['Accept' => 'application/json'])
+            ->assertStatus(200);
+
+        $newCoverPath = $uploadResponse->json('cover_path');
+        Storage::disk('public')->assertMissing($firstCoverPath);
+        Storage::disk('public')->assertExists($newCoverPath);
+
+        // Menghapus konten di Creator Studio ikut menghapus gambar cover dari storage.
+        $this->withHeader('Authorization', "Bearer {$tokenA}")
+            ->deleteJson("/api/creator/media/{$mediaId}")
+            ->assertStatus(200);
+
+        Storage::disk('public')->assertMissing($newCoverPath);
+        $this->assertDatabaseMissing('media', ['id' => $mediaId]);
+    }
+
+    public function test_cors_headers_allow_configured_frontend_origin(): void
+    {
+        $this->withHeader('Origin', 'http://localhost:5173')
+            ->getJson('/api/media')
+            ->assertStatus(200)
+            ->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5173')
+            ->assertHeader('Access-Control-Allow-Credentials', 'true');
     }
 }

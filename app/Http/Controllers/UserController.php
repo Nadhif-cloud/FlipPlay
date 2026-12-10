@@ -1,4 +1,4 @@
-<?php // Controller untuk CRUD pengguna serta custom action tambah dan hapus koleksi media.
+<?php // Controller pengguna serta custom action tambah dan hapus koleksi media pribadi yang diproteksi JWT.
 
 namespace App\Http\Controllers;
 
@@ -11,13 +11,14 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class UserController extends Controller
 {
     public function index(): AnonymousResourceCollection
     {
         $users = User::query()
-            ->withCount('media')
+            ->withCount(['media', 'createdMedia'])
             ->orderBy('id')
             ->paginate(10);
 
@@ -26,7 +27,11 @@ class UserController extends Controller
 
     public function store(StoreUserRequest $request): JsonResponse
     {
-        $user = User::create($request->validated());
+        $data = $request->validated();
+        $data['password'] = Hash::make($data['password']);
+        $data['role'] = $data['role'] ?? 'user';
+
+        $user = User::create($data);
 
         return (new UserResource($user->loadCount('media')))
             ->response()
@@ -35,16 +40,22 @@ class UserController extends Controller
 
     public function show(User $user): UserResource
     {
-        $user->load('media')->loadCount('media');
+        $user->load('media')->loadCount(['media', 'createdMedia']);
 
         return new UserResource($user);
     }
 
     public function update(StoreUserRequest $request, User $user): UserResource
     {
-        $user->update($request->validated());
+        $data = $request->validated();
 
-        return new UserResource($user->refresh()->load('media')->loadCount('media'));
+        if (isset($data['password'])) {
+            $data['password'] = Hash::make($data['password']);
+        }
+
+        $user->update($data);
+
+        return new UserResource($user->refresh()->load('media')->loadCount(['media', 'createdMedia']));
     }
 
     public function destroy(User $user): JsonResponse
@@ -54,6 +65,33 @@ class UserController extends Controller
         return response()->json([
             'message' => 'Pengguna berhasil dihapus dari sistem FlipPlay.',
         ], 200);
+    }
+
+    // Menampilkan koleksi pribadi milik pengguna yang sedang login lewat token JWT.
+    public function myCollection(): AnonymousResourceCollection
+    {
+        /** @var User $user */
+        $user = auth('api')->user();
+
+        return $this->collection($user);
+    }
+
+    // Menambahkan media ke koleksi milik pengguna yang sedang login lewat token JWT.
+    public function addToMyCollection(AddToCollectionRequest $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = auth('api')->user();
+
+        return $this->addToCollection($request, $user);
+    }
+
+    // Menghapus media dari koleksi milik pengguna yang sedang login lewat token JWT.
+    public function removeFromMyCollection(Media $media): JsonResponse
+    {
+        /** @var User $user */
+        $user = auth('api')->user();
+
+        return $this->removeFromCollection($user, $media);
     }
 
     public function collection(User $user): AnonymousResourceCollection
@@ -67,6 +105,7 @@ class UserController extends Controller
                 'id' => $user->id,
                 'name' => $user->name,
                 'username' => $user->username,
+                'role' => $user->role,
             ],
         ]);
     }

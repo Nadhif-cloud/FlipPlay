@@ -1,4 +1,4 @@
-<?php // Validasi input tambah (POST) dan ubah (PATCH) data media agar sesuai aturan.
+<?php // Validasi input tambah (POST), ubah (PUT/PATCH), dan unggah gambar cover media.
 
 namespace App\Http\Requests;
 
@@ -32,7 +32,7 @@ class StoreMediaRequest extends FormRequest
             'type' => [
                 ...$presence,
                 'string',
-                Rule::in(['Anime', 'Manga']),
+                Rule::in(['Anime', 'Manga', 'Movie']),
             ],
             'genre' => [
                 ...$presence,
@@ -64,6 +64,14 @@ class StoreMediaRequest extends FormRequest
                 'min:1900',
                 'max:2100',
             ],
+            // Validasi file gambar cover (opsional saat tambah/ubah media, maksimal 2 MB).
+            'cover' => [
+                'nullable',
+                'file',
+                'image',
+                'mimes:jpg,jpeg,png,webp',
+                'max:2048',
+            ],
         ];
     }
 
@@ -75,17 +83,21 @@ class StoreMediaRequest extends FormRequest
             'title.max' => 'Judul media maksimal 255 karakter.',
             'title.unique' => 'Judul media sudah terdaftar di sistem FlipPlay.',
             'type.required' => 'Jenis media wajib diisi.',
-            'type.in' => 'Jenis media hanya boleh bernilai Anime atau Manga.',
+            'type.in' => 'Jenis media hanya boleh bernilai Anime, Manga, atau Movie.',
             'genre.required' => 'Genre media wajib diisi.',
             'creator.required' => 'Nama kreator wajib diisi.',
-            'total_units.required' => 'Jumlah episode atau volume wajib diisi.',
-            'total_units.integer' => 'Jumlah episode atau volume harus berupa angka bulat.',
-            'total_units.min' => 'Jumlah episode atau volume minimal 1.',
+            'total_units.required' => 'Jumlah episode, volume, atau durasi wajib diisi.',
+            'total_units.integer' => 'Jumlah episode, volume, atau durasi harus berupa angka bulat.',
+            'total_units.min' => 'Jumlah minimal bernilai 1.',
             'status.required' => 'Status media wajib diisi.',
             'status.in' => 'Status media harus bernilai Ongoing, Completed, Berlanjut, atau Selesai.',
             'release_year.integer' => 'Tahun rilis harus berupa angka tahun yang valid.',
             'release_year.min' => 'Tahun rilis minimal 1900.',
             'release_year.max' => 'Tahun rilis tidak boleh melebihi 2100.',
+            'cover.file' => 'Input cover harus berupa file.',
+            'cover.image' => 'File cover harus berupa gambar.',
+            'cover.mimes' => 'Format gambar cover hanya boleh jpg, jpeg, png, atau webp.',
+            'cover.max' => 'Ukuran file gambar cover maksimal 2 MB.',
         ];
     }
 }

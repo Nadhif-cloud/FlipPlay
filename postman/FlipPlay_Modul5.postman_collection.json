@@ -1,0 +1,498 @@
+{
+  "info": {
+    "name": "FlipPlay REST API - Demo Modul 5 (JWT, RBAC, Creator Studio & File Upload)",
+    "description": "Koleksi lengkap pengujian Demo Modul 5 FlipPlay. Jalankan berurutan dari Folder 1 sampai Folder 5. Token JWT dari Login otomatis tersimpan ke variabel koleksi.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    },
+    {
+      "key": "creator_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "user_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "created_media_id",
+      "value": "5",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Autentikasi JWT (4 Endpoint Wajib)",
+      "item": [
+        {
+          "name": "1.1 Register Akun User Baru (POST /api/register)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bagas Member\",\n  \"username\": \"bagasmember\",\n  \"email\": \"bagas@flipplay.test\",\n  \"password\": \"password123\",\n  \"role\": \"user\"\n}"
+            },
+            "url": "{{base_url}}/api/register"
+          }
+        },
+        {
+          "name": "1.2 Register Akun Creator Baru (POST /api/register)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Dina Creator\",\n  \"username\": \"dinacreator\",\n  \"email\": \"dina@flipplay.test\",\n  \"password\": \"password123\",\n  \"role\": \"creator\"\n}"
+            },
+            "url": "{{base_url}}/api/register"
+          }
+        },
+        {
+          "name": "1.3 Login Sebagai Creator (POST /api/login)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "  pm.collectionVariables.set('creator_token', res.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"creator@flipplay.test\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": "{{base_url}}/api/login"
+          }
+        },
+        {
+          "name": "1.4 Login Sebagai User Biasa (POST /api/login)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.token) {",
+                  "  pm.collectionVariables.set('user_token', res.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@flipplay.test\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": "{{base_url}}/api/login"
+          }
+        },
+        {
+          "name": "1.5 Gagal Login Password Salah (401 Unauthorized)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"creator@flipplay.test\",\n  \"password\": \"passwordsalah\"\n}"
+            },
+            "url": "{{base_url}}/api/login"
+          }
+        },
+        {
+          "name": "1.6 Profil Pengguna Aktif (GET /api/me - Bearer Creator)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{creator_token}}", "type": "string" }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Public Route vs Protected Route (Middleware Auth)",
+      "item": [
+        {
+          "name": "2.1 Public Route: Daftar Katalog Media Tanpa Token (200)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/media"
+          }
+        },
+        {
+          "name": "2.2 Public Route: Detail Media Tanpa Token (200)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/media/1"
+          }
+        },
+        {
+          "name": "2.3 Protected Route Tanpa Token: Gagal Akses /api/me (401)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/me"
+          }
+        },
+        {
+          "name": "2.4 Protected Route Tanpa Token: Gagal Akses Koleksi (401)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/my-collection"
+          }
+        },
+        {
+          "name": "2.5 Protected Route Dengan Token User: Lihat Koleksi Pribadi (200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{user_token}}", "type": "string" }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/my-collection"
+          }
+        },
+        {
+          "name": "2.6 Protected Route Dengan Token User: Tambah ke Koleksi (200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{user_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"media_id\": 3\n}"
+            },
+            "url": "{{base_url}}/api/my-collection"
+          }
+        },
+        {
+          "name": "2.7 Protected Route Dengan Token User: Hapus dari Koleksi (200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{user_token}}", "type": "string" }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/my-collection/3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Otorisasi Berbasis Role / RBAC (Middleware Role)",
+      "item": [
+        {
+          "name": "3.1 Role User Ditolak Masuk Creator Studio (403 Forbidden)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{user_token}}", "type": "string" }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/creator/media"
+          }
+        },
+        {
+          "name": "3.2 Role User Ditolak Tambah Konten Creator Studio (403 Forbidden)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{user_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Percobaan User Biasa\",\n  \"type\": \"Manga\",\n  \"genre\": \"Action\",\n  \"creator\": \"Alya\",\n  \"total_units\": 5,\n  \"status\": \"Ongoing\"\n}"
+            },
+            "url": "{{base_url}}/api/creator/media"
+          }
+        },
+        {
+          "name": "3.3 Role Creator Diizinkan Masuk Creator Studio (200 OK)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{creator_token}}", "type": "string" }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/creator/media"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Creator Studio CRUD & File Upload (Khusus Creator)",
+      "item": [
+        {
+          "name": "4.1 Tambah Konten + Upload Cover (POST /api/creator/media)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.data && res.data.id) {",
+                  "  pm.collectionVariables.set('created_media_id', String(res.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{creator_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "title", "value": "Blue Period", "type": "text" },
+                { "key": "type", "value": "Manga", "type": "text" },
+                { "key": "genre", "value": "Drama, Slice of Life", "type": "text" },
+                { "key": "creator", "value": "Tsubasa Yamaguchi", "type": "text" },
+                { "key": "synopsis", "value": "Yatora Yaguchi menemukan minat mendalam terhadap seni lukis.", "type": "text" },
+                { "key": "total_units", "value": "15", "type": "text" },
+                { "key": "status", "value": "Ongoing", "type": "text" },
+                { "key": "release_year", "value": "2017", "type": "text" },
+                { "key": "cover", "type": "file", "src": [], "description": "Pilih file gambar (.jpg/.png/.webp maks 2MB), misalnya postman/sample-cover.png" }
+              ]
+            },
+            "url": "{{base_url}}/api/creator/media"
+          }
+        },
+        {
+          "name": "4.2 Detail Konten Creator (GET /api/creator/media/{{created_media_id}})",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{creator_token}}", "type": "string" }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/creator/media/{{created_media_id}}"
+          }
+        },
+        {
+          "name": "4.3 Update Konten Creator (PATCH /api/creator/media/{{created_media_id}})",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{creator_token}}", "type": "string" }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"total_units\": 16,\n  \"status\": \"Ongoing\"\n}"
+            },
+            "url": "{{base_url}}/api/creator/media/{{created_media_id}}"
+          }
+        },
+        {
+          "name": "4.4 Upload / Ganti Cover Konten (POST /api/creator/media/{{created_media_id}}/cover)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{creator_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "cover", "type": "file", "src": [], "description": "Pilih gambar baru (.jpg/.png/.webp maks 2MB)" }
+              ]
+            },
+            "url": "{{base_url}}/api/creator/media/{{created_media_id}}/cover"
+          }
+        },
+        {
+          "name": "4.5 Gagal Upload File Tidak Valid (422 Unprocessable Entity)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{creator_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "cover", "type": "file", "src": [], "description": "Pilih file bukan gambar (misalnya .txt atau .pdf) atau kosongkan untuk uji validasi 422" }
+              ]
+            },
+            "url": "{{base_url}}/api/creator/media/{{created_media_id}}/cover"
+          }
+        },
+        {
+          "name": "4.6 Hapus Konten Creator + File Cover (DELETE /api/creator/media/{{created_media_id}})",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{creator_token}}", "type": "string" }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/creator/media/{{created_media_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Logout & Validasi Token Hangus",
+      "item": [
+        {
+          "name": "5.1 Logout Akun Creator (POST /api/logout)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{creator_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/logout"
+          }
+        },
+        {
+          "name": "5.2 Coba Akses /api/me Setelah Logout (401 Unauthorized)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{creator_token}}", "type": "string" }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/me"
+          }
+        }
+      ]
+    }
+  ]
+}

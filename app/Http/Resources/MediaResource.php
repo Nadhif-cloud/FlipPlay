@@ -1,4 +1,4 @@
-<?php // Mengatur format output JSON data media dan daftar pengoleksinya agar konsisten.
+<?php // Mengatur format output JSON data media, URL publik gambar cover, creator, dan pengoleksinya.
 
 namespace App\Http\Resources;
 
@@ -11,6 +11,7 @@ class MediaResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'user_id' => $this->user_id,
             'title' => $this->title,
             'type' => $this->type,
             'genre' => $this->genre,
@@ -20,6 +21,10 @@ class MediaResource extends JsonResource
             'format_detail' => $this->unit_label,
             'status' => $this->status,
             'release_year' => $this->release_year,
+            // Path internal di storage dan URL publik yang bisa langsung dibuka di browser.
+            'cover_path' => $this->cover_path,
+            'cover_url' => $this->cover_url,
+            'owner' => new UserResource($this->whenLoaded('owner')),
             'collectors_count' => $this->whenCounted('users'),
             // Daftar pengoleksi hanya muncul jika relasi users sudah dimuat lewat load() atau with().
             'collected_by' => UserResource::collection($this->whenLoaded('users')),

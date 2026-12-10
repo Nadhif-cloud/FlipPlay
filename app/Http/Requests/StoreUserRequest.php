@@ -41,6 +41,16 @@ class StoreUserRequest extends FormRequest
                 'max:255',
                 Rule::unique('users', 'email')->ignore($userId),
             ],
+            'password' => [
+                $isPartial ? 'sometimes' : 'required',
+                'string',
+                'min:6',
+            ],
+            'role' => [
+                'sometimes',
+                'string',
+                Rule::in(['user', 'creator']),
+            ],
         ];
     }
 
@@ -54,6 +64,9 @@ class StoreUserRequest extends FormRequest
             'email.required' => 'Alamat email wajib diisi.',
             'email.email' => 'Format alamat email tidak valid.',
             'email.unique' => 'Alamat email sudah terdaftar.',
+            'password.required' => 'Password wajib diisi.',
+            'password.min' => 'Password minimal 6 karakter.',
+            'role.in' => 'Role hanya boleh bernilai user atau creator.',
         ];
     }
 }

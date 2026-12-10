@@ -1,34 +1,45 @@
-<?php // Mengisi data awal pengguna, media, dan koleksi ke database saat perintah seed dijalankan.
+<?php // Mengisi data awal akun creator, akun user, media katalog, dan koleksi ke database SQLite.
 
 namespace Database\Seeders;
 
 use App\Models\Media;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $nadif = User::create([
-            'name' => 'Nadif',
-            'username' => 'nadif',
-            'email' => 'nadif@flipplay.test',
+        // Akun creator utama siap dipakai login untuk mendemokan Creator Studio.
+        $nadifCreator = User::create([
+            'name' => 'Nadif Creator',
+            'username' => 'nadifcreator',
+            'email' => 'creator@flipplay.test',
+            'password' => Hash::make('password123'),
+            'role' => 'creator',
         ]);
 
-        $alya = User::create([
-            'name' => 'Alya Rahma',
-            'username' => 'alyarahma',
-            'email' => 'alya@flipplay.test',
+        // Akun user biasa siap dipakai untuk menguji pembatasan role (403 Forbidden di Creator Studio).
+        $alyaUser = User::create([
+            'name' => 'Alya User',
+            'username' => 'alyauser',
+            'email' => 'user@flipplay.test',
+            'password' => Hash::make('password123'),
+            'role' => 'user',
         ]);
 
-        $rizky = User::create([
-            'name' => 'Rizky Pratama',
-            'username' => 'rizkypratama',
+        // Akun creator kedua untuk membuktikan creator tidak bisa mengubah karya creator lain.
+        $rizkyCreator = User::create([
+            'name' => 'Rizky Creator',
+            'username' => 'rizkycreator',
             'email' => 'rizky@flipplay.test',
+            'password' => Hash::make('password123'),
+            'role' => 'creator',
         ]);
 
         $frieren = Media::create([
+            'user_id' => $nadifCreator->id,
             'title' => "Frieren: Beyond Journey's End",
             'type' => 'Anime',
             'genre' => 'Adventure, Fantasy, Drama',
@@ -40,6 +51,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $spyFamily = Media::create([
+            'user_id' => $nadifCreator->id,
             'title' => 'SPY x FAMILY',
             'type' => 'Anime',
             'genre' => 'Action, Comedy',
@@ -51,6 +63,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $witchHat = Media::create([
+            'user_id' => $nadifCreator->id,
             'title' => 'Witch Hat Atelier',
             'type' => 'Manga',
             'genre' => 'Fantasy, Adventure',
@@ -62,6 +75,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $dungeonMeshi = Media::create([
+            'user_id' => $rizkyCreator->id,
             'title' => 'Delicious in Dungeon',
             'type' => 'Manga',
             'genre' => 'Adventure, Comedy, Fantasy',
@@ -72,8 +86,8 @@ class DatabaseSeeder extends Seeder
             'release_year' => 2014,
         ]);
 
-        $nadif->media()->attach([$frieren->id, $witchHat->id]);
-        $alya->media()->attach([$frieren->id, $spyFamily->id]);
-        $rizky->media()->attach([$dungeonMeshi->id]);
+        $nadifCreator->media()->attach([$frieren->id, $witchHat->id]);
+        $alyaUser->media()->attach([$frieren->id, $spyFamily->id]);
+        $rizkyCreator->media()->attach([$dungeonMeshi->id]);
     }
 }

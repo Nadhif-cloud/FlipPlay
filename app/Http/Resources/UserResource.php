@@ -1,4 +1,4 @@
-<?php // Mengatur format output JSON data pengguna dan daftar koleksi medianya agar konsisten.
+<?php // Mengatur format output JSON data pengguna, role, dan daftar koleksinya agar konsisten.
 
 namespace App\Http\Resources;
 
@@ -14,8 +14,11 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'username' => $this->username,
             'email' => $this->email,
+            'role' => $this->role,
             'collection_count' => $this->whenCounted('media'),
+            'created_media_count' => $this->whenCounted('createdMedia'),
             'collection' => MediaResource::collection($this->whenLoaded('media')),
+            'created_media' => MediaResource::collection($this->whenLoaded('createdMedia')),
             'collected_at' => $this->whenPivotLoaded(
                 'media_user',
                 fn () => $this->pivot->created_at?->toISOString()
