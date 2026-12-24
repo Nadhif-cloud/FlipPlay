@@ -21,11 +21,12 @@ class CreatorStudioController extends Controller
         // Hanya tampilkan konten media yang dibuat oleh akun creator yang sedang login.
         $media = Media::query()
             ->where('user_id', auth('api')->id())
-            ->withCount('users')
+            ->withAvg('ratings', 'score')
+            ->withCount(['users', 'ratings'])
             ->searchByTitle($keyword)
             ->ofType($type)
-            ->orderBy('id')
-            ->paginate(10)
+            ->orderByDesc('id')
+            ->paginate(20)
             ->withQueryString();
 
         return MediaResource::collection($media);
@@ -43,7 +44,7 @@ class CreatorStudioController extends Controller
 
         $media = Media::create($data);
 
-        return (new MediaResource($media->load('owner')->loadCount('users')))
+        return (new MediaResource($media->load('owner')->loadAvg('ratings', 'score')->loadCount(['users', 'ratings'])))
             ->response()
             ->setStatusCode(201);
     }
@@ -54,7 +55,7 @@ class CreatorStudioController extends Controller
             return $error;
         }
 
-        $media->load(['owner', 'users'])->loadCount('users');
+        $media->load(['owner', 'users', 'ratings.user'])->loadAvg('ratings', 'score')->loadCount(['users', 'ratings']);
 
         return new MediaResource($media);
     }
@@ -78,7 +79,9 @@ class CreatorStudioController extends Controller
 
         $media->update($data);
 
-        return new MediaResource($media->refresh()->load(['owner', 'users'])->loadCount('users'));
+        return new MediaResource(
+            $media->refresh()->load(['owner', 'users'])->loadAvg('ratings', 'score')->loadCount(['users', 'ratings'])
+        );
     }
 
     public function uploadCover(UploadCoverRequest $request, Media $media): JsonResponse
@@ -99,7 +102,7 @@ class CreatorStudioController extends Controller
             'message' => 'Gambar cover berhasil diunggah.',
             'cover_path' => $media->cover_path,
             'cover_url' => $media->cover_url,
-            'data' => new MediaResource($media->refresh()->load('owner')->loadCount('users')),
+            'data' => new MediaResource($media->refresh()->load('owner')->loadAvg('ratings', 'score')->loadCount(['users', 'ratings'])),
         ], 200);
     }
 

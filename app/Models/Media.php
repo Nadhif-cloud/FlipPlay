@@ -1,4 +1,4 @@
-<?php // Model Eloquent untuk tabel media beserta relasi creator, pengoleksi, accessor, cover URL, dan filter judul.
+<?php // Model Eloquent untuk tabel media beserta relasi creator, pengoleksi, rating, accessor, dan filter judul.
 
 namespace App\Models;
 
@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Media extends Model
 {
@@ -102,6 +103,19 @@ class Media extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'media_user')
+            ->withTimestamps();
+    }
+
+    // Relasi one-to-many ke daftar rating dan ulasan user pada media ini.
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(Rating::class);
+    }
+
+    // Relasi many-to-many ke folder koleksi user yang memuat media ini.
+    public function folders(): BelongsToMany
+    {
+        return $this->belongsToMany(CollectionFolder::class, 'collection_folder_media')
             ->withTimestamps();
     }
 }

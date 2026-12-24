@@ -55,7 +55,7 @@ class AuthController extends Controller
     {
         // Ambil profil pengguna yang sedang aktif berdasarkan Bearer Token JWT.
         $user = auth('api')->user();
-        $user->loadCount(['media', 'createdMedia']);
+        $user->loadCount(['media', 'collectionFolders', 'ratings', 'createdMedia']);
 
         return response()->json([
             'user' => new UserResource($user),

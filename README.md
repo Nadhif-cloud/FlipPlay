@@ -1,23 +1,20 @@
-# FlipPlay Digital Hub (REST API + Frontend Terintegrasi)
+# FlipPlay Cinema Hub (REST API + Frontend Terintegrasi Modul 1 sampai 6)
 
-FlipPlay adalah platform katalog Anime, Manga, dan Movie dengan koleksi pribadi pengguna dan Creator Studio. Backend dibangun menggunakan Laravel + SQLite + autentikasi JWT, sedangkan frontend dibangun menggunakan HTML, CSS, dan JavaScript modern yang terhubung ke REST API melalui `fetch` dan `FormData`.
+FlipPlay adalah platform katalog Anime, Manga, dan Movie bergaya sinema streaming yang dibangun bertahap dari Modul 1 sampai Modul 6. Backend menggunakan Laravel + SQLite + autentikasi JWT + otorisasi RBAC (`user` vs `creator`), sedangkan frontend terintegrasi langsung melalui `fetch`, `FormData`, folder koleksi pribadi, sistem rating bintang 1 sampai 5, dan The Vibe Grid (Kitsu API).
 
 ## Teknologi yang Digunakan
 
 - **Backend**: PHP 8+, Laravel Framework, SQLite (`database/database.sqlite`), `tymon/jwt-auth`
-- **Frontend**: HTML5, CSS3 (Floating Liquid Glass Navbar), Tailwind CSS CDN, Vanilla JavaScript ES Modules (`fetch` + `FormData`)
+- **Frontend**: HTML5, CSS3 (Floating Liquid Glass Navbar, tipografi campuran `Syne` + `Instrument Serif` + `Plus Jakarta Sans`), Tailwind CSS CDN, Vanilla JavaScript ES Modules (`fetch` + `FormData`)
 - **Pengujian & Tools**: PHPUnit, Postman Collection, DB Browser for SQLite
 
-## Struktur Folder Utama
+## Batasan Hak Akses Role (RBAC)
 
-- `app/Http/Controllers/`: `AuthController`, `MediaController`, `UserController`, `CreatorStudioController`
-- `app/Http/Middleware/`: `RoleMiddleware` (otorisasi role `user` dan `creator`)
-- `app/Http/Requests/`: Validasi input dan unggahan file (`RegisterRequest`, `LoginRequest`, `StoreMediaRequest`, `UploadCoverRequest`, `AddToCollectionRequest`)
-- `app/Http/Resources/`: Format respons JSON konsisten (`MediaResource`, `UserResource`)
-- `config/`: Pengaturan `auth.php` (guard `api` JWT), `jwt.php`, `cors.php`, dan `filesystems.php`
-- `database/`: Migration, Factory, Seeder (`DatabaseSeeder.php`), dan file SQLite
-- `frontend/`: Aplikasi client (`index.html`, `styles.css`, `app.js`, `config.js`, `.env.example`, `assets/`)
-- `postman/`: Koleksi pengujian API (`FlipPlay_Modul5.postman_collection.json`, `FlipPlay_Modul4.postman_collection.json`, `sample-cover.png`)
+| Peran | Akses yang Diizinkan | Batasan yang Ditolak |
+| :--- | :--- | :--- |
+| **Tamu (Publik)** | Jelajah Katalog, Spotlight, Detail Media, Lihat Ulasan, The Vibe Grid, Register, Login | Tidak bisa membuat folder/koleksi (`401`), memberi rating (`401`), atau membuka Creator Studio (`401`) |
+| **User (`role: user`)** | Semua akses publik + `/api/me` + `/api/logout` + **Koleksi & Folder Pribadi** + **Rating 1 sampai 5 Bintang & Ulasan** | Tidak bisa membuka **Creator Studio** (`403 Forbidden`) atau menambah/ubah/hapus media katalog |
+| **Creator (`role: creator`)** | Semua akses publik + `/api/me` + `/api/logout` + **Creator Studio** (CRUD karya sendiri, unggah/ganti poster cover, pantau rating & kolektor) | Tidak bisa mengubah karya creator lain (`403`), serta tidak dapat membuat folder koleksi atau memberi rating sendiri (`403`) agar penilaian penonton tetap objektif |
 
 ## Cara Instalasi dan Menjalankan Project
 
@@ -38,15 +35,15 @@ Jalankan server backend (pada Windows sertakan `-d upload_tmp_dir` agar upload f
 php -d upload_tmp_dir="C:\Users\NADIF\AppData\Local\Temp" artisan serve
 ```
 
-Backend aktif di `http://127.0.0.1:8000`.
-
 ### 2. Menjalankan Frontend (Port 5500 / 3000)
 
-1. Buka folder `frontend/` menggunakan **VS Code Live Server** (`http://127.0.0.1:5500/frontend/`) atau jalankan server statis:
-   ```bash
-   npx serve frontend -l 3000
-   ```
-2. Konfigurasi Base URL API tersimpan terpusat di `frontend/config.js` (dan contoh environment variable di `frontend/.env.example`).
+Buka folder `frontend/` menggunakan Live Server (`http://127.0.0.1:5500`) atau perintah:
+
+```powershell
+php -S 127.0.0.1:5500 -t frontend
+```
+
+Base URL API disimpan terpusat di `frontend/config.js` (contoh variabel environment tersedia di `frontend/.env.example`).
 
 ## Akun Demo (Hasil Seeder)
 
@@ -55,6 +52,7 @@ Backend aktif di `http://127.0.0.1:8000`.
 | Nadif Creator | `creator@flipplay.test` | `password123` | `creator` |
 | Alya User | `user@flipplay.test` | `password123` | `user` |
 | Rizky Creator | `rizky@flipplay.test` | `password123` | `creator` |
+| Dimas Penonton | `dimas@flipplay.test` | `password123` | `user` |
 
 ## Dokumentasi Endpoint API
 
@@ -66,29 +64,28 @@ Base URL lokal: `http://127.0.0.1:8000/api`
 | `POST` | `/api/login` | Tidak | Publik | Login dengan email dan password, mengembalikan token JWT |
 | `GET` | `/api/me` | Ya (Bearer) | `user`, `creator` | Mengambil profil pengguna yang sedang login |
 | `POST` | `/api/logout` | Ya (Bearer) | `user`, `creator` | Menonaktifkan token JWT saat ini |
-| `GET` | `/api/media` | Tidak | Publik | Menampilkan daftar media (filter `?title=` dan `?type=`) |
-| `GET` | `/api/media/{media}` | Tidak | Publik | Menampilkan detail media beserta `cover_url` dan pengoleksi |
-| `GET` | `/api/my-collection` | Ya (Bearer) | `user`, `creator` | Menampilkan koleksi pribadi pengguna yang sedang login |
-| `POST` | `/api/my-collection` | Ya (Bearer) | `user`, `creator` | Menambahkan media ke koleksi pribadi (`attach`) |
-| `DELETE` | `/api/my-collection/{media}` | Ya (Bearer) | `user`, `creator` | Menghapus media dari koleksi pribadi (`detach`) |
-| `GET` | `/api/users` | Ya (Bearer) | `user`, `creator` | Menampilkan daftar pengguna |
-| `GET` | `/api/users/{user}` | Ya (Bearer) | `user`, `creator` | Menampilkan detail satu pengguna |
-| `GET` | `/api/creator/media` | Ya (Bearer) | `creator` | Menampilkan daftar konten milik creator yang sedang login |
-| `POST` | `/api/creator/media` | Ya (Bearer) | `creator` | Membuat konten baru dan mengunggah gambar cover (`FormData`) |
+| `GET` | `/api/media` | Tidak | Publik | Daftar katalog media (filter `?title=`, `?type=`, `?sort=rating\|latest`) |
+| `GET` | `/api/media/{media}` | Tidak | Publik | Detail media beserta `cover_url`, rata-rata rating, dan ulasan |
+| `GET` | `/api/media/{media}/ratings` | Tidak | Publik | Daftar rating dan ulasan untuk sebuah media |
+| `POST` | `/api/media/{media}/ratings` | Ya (Bearer) | `user` | Memberi atau memperbarui rating (1 sampai 5 bintang) dan ulasan |
+| `DELETE` | `/api/media/{media}/ratings` | Ya (Bearer) | `user` | Menghapus rating milik user pada media tersebut |
+| `GET` | `/api/my-collection` | Ya (Bearer) | `user` | Menampilkan koleksi pribadi pengguna yang sedang login |
+| `POST` | `/api/my-collection` | Ya (Bearer) | `user` | Menambahkan media ke koleksi pribadi (`attach`) |
+| `DELETE` | `/api/my-collection/{media}` | Ya (Bearer) | `user` | Menghapus media dari koleksi pribadi (`detach`) |
+| `GET` | `/api/folders` | Ya (Bearer) | `user` | Menampilkan daftar folder koleksi kustom milik user |
+| `POST` | `/api/folders` | Ya (Bearer) | `user` | Membuat folder koleksi baru |
+| `PATCH` | `/api/folders/{folder}` | Ya (Bearer) | `user` | Mengubah nama atau deskripsi folder milik sendiri |
+| `DELETE` | `/api/folders/{folder}` | Ya (Bearer) | `user` | Menghapus folder milik sendiri |
+| `POST` | `/api/folders/{folder}/media` | Ya (Bearer) | `user` | Memasukkan media ke dalam folder koleksi tertentu |
+| `DELETE` | `/api/folders/{folder}/media/{media}` | Ya (Bearer) | `user` | Mengeluarkan media dari folder koleksi tertentu |
+| `GET` | `/api/creator/media` | Ya (Bearer) | `creator` | Menampilkan daftar konten karya creator yang sedang login |
+| `POST` | `/api/creator/media` | Ya (Bearer) | `creator` | Membuat konten baru sekaligus mengunggah gambar cover (`FormData`) |
 | `GET` | `/api/creator/media/{media}` | Ya (Bearer) | `creator` | Menampilkan detail konten milik creator |
 | `PUT` / `PATCH` | `/api/creator/media/{media}` | Ya (Bearer) | `creator` | Mengubah data konten milik creator (mendukung `_method=PATCH`) |
-| `POST` | `/api/creator/media/{media}/cover` | Ya (Bearer) | `creator` | Mengunggah atau mengganti gambar cover (`jpg/jpeg/png/webp`, maks 2 MB) |
+| `POST` | `/api/creator/media/{media}/cover` | Ya (Bearer) | `creator` | Mengunggah atau mengganti poster cover (`jpg/jpeg/png/webp`, maks 2 MB) |
 | `DELETE` | `/api/creator/media/{media}` | Ya (Bearer) | `creator` | Menghapus konten dan gambar cover dari storage |
-| `POST` | `/api/media` | Ya (Bearer) | `creator` | Menambahkan media ke katalog utama |
-| `PUT` / `PATCH` | `/api/media/{media}` | Ya (Bearer) | `creator` | Memperbarui data media di katalog utama |
-| `DELETE` | `/api/media/{media}` | Ya (Bearer) | `creator` | Menghapus media dari katalog utama |
 
 ## Pengujian API (Postman & PHPUnit)
 
-- **Postman**: Impor file `postman/FlipPlay_Modul5.postman_collection.json` ke Postman dan jalankan berurutan dari Folder 1 hingga Folder 5.
-- **PHPUnit**: Jalankan `php artisan test` di root folder project.
-
-## Kesiapan Deploy (Opsional)
-
-- **Backend (Railway)**: Set `APP_ENV=production`, `APP_DEBUG=false`, generate ulang `APP_KEY` dan `JWT_SECRET`, jalankan `php artisan migrate --force` dan `php artisan storage:link`, serta tambahkan domain frontend di `config/cors.php`.
-- **Frontend (Vercel)**: Hubungkan folder `frontend/`, ubah `API_BASE_URL` di `frontend/config.js` ke URL backend production.
+- **Postman**: Impor `postman/FlipPlay_Modul5.postman_collection.json`.
+- **PHPUnit**: Jalankan `php artisan test`.

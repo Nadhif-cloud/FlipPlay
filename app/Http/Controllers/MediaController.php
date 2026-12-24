@@ -14,18 +14,27 @@ class MediaController extends Controller
 {
     public function index(Request $request): AnonymousResourceCollection
     {
-        // Mendukung filter judul lewat query ?title= maupun ?search=.
+        // Mendukung filter judul (?title= / ?search=), jenis (?type=), dan urutan (?sort=rating|latest).
         $keyword = $request->query('title', $request->query('search'));
         $type = $request->query('type');
+        $sort = $request->query('sort');
 
-        $media = Media::query()
+        $query = Media::query()
             ->with('owner')
-            ->withCount('users')
+            ->withAvg('ratings', 'score')
+            ->withCount(['users', 'ratings'])
             ->searchByTitle($keyword)
-            ->ofType($type)
-            ->orderBy('id')
-            ->paginate(24)
-            ->withQueryString();
+            ->ofType($type);
+
+        if ($sort === 'rating') {
+            $query->orderByDesc('ratings_avg_score')->orderByDesc('ratings_count');
+        } elseif ($sort === 'latest') {
+            $query->orderByDesc('release_year')->orderByDesc('id');
+        } else {
+            $query->orderBy('id');
+        }
+
+        $media = $query->paginate(24)->withQueryString();
 
         return MediaResource::collection($media);
     }
@@ -42,14 +51,17 @@ class MediaController extends Controller
 
         $media = Media::create($data);
 
-        return (new MediaResource($media->load('owner')->loadCount('users')))
+        return (new MediaResource($media->load('owner')->loadAvg('ratings', 'score')->loadCount(['users', 'ratings'])))
             ->response()
             ->setStatusCode(201);
     }
 
     public function show(Media $media): MediaResource
     {
-        $media->load(['owner', 'users'])->loadCount('users');
+        $media
+            ->load(['owner', 'users', 'ratings' => fn ($q) => $q->with('user')->latest()])
+            ->loadAvg('ratings', 'score')
+            ->loadCount(['users', 'ratings']);
 
         return new MediaResource($media);
     }
@@ -68,7 +80,9 @@ class MediaController extends Controller
 
         $media->update($data);
 
-        return new MediaResource($media->refresh()->load(['owner', 'users'])->loadCount('users'));
+        return new MediaResource(
+            $media->refresh()->load(['owner', 'users'])->loadAvg('ratings', 'score')->loadCount(['users', 'ratings'])
+        );
     }
 
     public function destroy(Media $media): JsonResponse

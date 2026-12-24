@@ -1,4 +1,4 @@
-<?php // Model Eloquent untuk tabel users yang mendukung autentikasi JWT, role, koleksi, dan karya creator.
+<?php // Model Eloquent untuk tabel users yang mendukung JWT, role, koleksi, folder, rating, dan karya creator.
 
 namespace App\Models;
 
@@ -46,6 +46,18 @@ class User extends Authenticatable implements JWTSubject
     {
         return $this->belongsToMany(Media::class, 'media_user')
             ->withTimestamps();
+    }
+
+    // Relasi one-to-many ke folder koleksi kustom yang dibuat oleh user.
+    public function collectionFolders(): HasMany
+    {
+        return $this->hasMany(CollectionFolder::class);
+    }
+
+    // Relasi one-to-many ke rating yang diberikan oleh user.
+    public function ratings(): HasMany
+    {
+        return $this->hasMany(Rating::class);
     }
 
     // Relasi one-to-many ke karya media yang dibuat oleh creator di Creator Studio.

@@ -1,19 +1,32 @@
-// Logika utama frontend FlipPlay Modul 6: autentikasi JWT, role-based UI, koleksi, dan upload FormData.
+// Logika utama FlipPlay Cinema Hub: JWT, RBAC ketat (user: folder & rating, creator: studio + FormData upload), dan Kitsu Vibe Grid.
 import { API_BASE_URL } from './config.js';
 
 const TOKEN_KEY = 'flipplay_jwt_token';
+const KITSU_ANIME_URL = 'https://kitsu.io/api/edge/anime';
 
 const state = {
   token: localStorage.getItem(TOKEN_KEY) || '',
   user: null,
   activeView: 'catalog',
   catalog: [],
+  featured: [],
+  heroIndex: 0,
   collection: [],
+  folders: [],
+  activeFolderId: 'all',
   studioMedia: [],
   activeDetailId: null,
+  selectedStar: 0,
 };
 
-// Escape teks dari API sebelum dirender agar aman dari celah XSS.
+const vibeState = {
+  items: [],
+  nextUrl: null,
+  search: '',
+  genre: 'all',
+};
+
+// Sanitasi teks dari API agar aman dari XSS saat dirender ke DOM.
 function escapeHtml(value) {
   return String(value ?? '')
     .replace(/&/g, '&amp;')
@@ -27,23 +40,25 @@ function getEl(id) {
   return document.getElementById(id);
 }
 
+let toastTimer = null;
 function showToast(message, type = 'info') {
   const toast = getEl('globalToast');
   const badge = getEl('toastBadge');
-  const text = getEl('toastMessage');
-
   badge.textContent = type === 'error' ? 'Error' : type === 'success' ? 'Berhasil' : 'Info';
   badge.style.borderColor =
-    type === 'error' ? 'rgba(239, 68, 68, 0.6)' : type === 'success' ? 'rgba(16, 185, 129, 0.6)' : 'rgba(255,255,255,0.22)';
-  text.textContent = message;
+    type === 'error' ? 'rgba(239, 68, 68, 0.7)' : type === 'success' ? 'rgba(28, 215, 96, 0.7)' : 'rgba(255,255,255,0.22)';
+  getEl('toastMessage').textContent = message;
   toast.classList.remove('hidden');
+
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.add('hidden'), 4500);
 }
 
 function hideToast() {
   getEl('globalToast').classList.add('hidden');
 }
 
-// Pembungkus fetch terpusat yang otomatis melampirkan Bearer Token jika tersedia.
+// Pembungkus fetch terpusat yang melampirkan Bearer Token otomatis ke protected route.
 async function apiFetch(path, options = {}) {
   const headers = new Headers(options.headers || {});
   headers.set('Accept', 'application/json');
@@ -64,7 +79,6 @@ async function apiFetch(path, options = {}) {
 
   const payload = await response.json().catch(() => ({}));
 
-  // Jika token ditolak 401 saat mengakses protected route, bersihkan sesi lokal.
   if (response.status === 401 && state.token && path !== '/login') {
     clearSession();
     syncAuthUi();
@@ -82,19 +96,27 @@ function clearSession() {
   state.token = '';
   state.user = null;
   state.collection = [];
+  state.folders = [];
   state.studioMedia = [];
+  state.activeFolderId = 'all';
   localStorage.removeItem(TOKEN_KEY);
 }
 
 function switchView(viewName) {
-  // Cegah tampilan Creator Studio dibuka oleh user non-creator atau tamu.
+  // Pembatasan RBAC di sisi tampilan: Creator Studio khusus creator, Koleksi & Folder khusus user.
   if (viewName === 'studio' && state.user?.role !== 'creator') {
-    showToast('Akses Creator Studio hanya tersedia untuk pengguna dengan role creator.', 'error');
+    showToast('Creator Studio hanya dapat diakses oleh akun role creator.', 'error');
     viewName = 'catalog';
   }
-  if (viewName === 'collection' && !state.user) {
-    openAuthModal('login');
-    return;
+  if (viewName === 'collection') {
+    if (!state.user) {
+      openAuthModal('login');
+      return;
+    }
+    if (state.user.role !== 'user') {
+      showToast('Folder Koleksi pribadi hanya tersedia untuk akun role user.', 'info');
+      viewName = 'studio';
+    }
   }
 
   state.activeView = viewName;
@@ -110,11 +132,12 @@ function switchView(viewName) {
 
   getEl('mobileDrawer').classList.add('hidden');
   getEl('mobileMenuBtn').setAttribute('aria-expanded', 'false');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 
   if (viewName === 'vibe' && vibeState.items.length === 0) {
     loadVibeGrid({ reset: true });
   } else if (viewName === 'collection') {
-    loadCollection();
+    loadUserCollectionAndFolders();
   } else if (viewName === 'studio') {
     loadStudioMedia();
   }
@@ -122,6 +145,7 @@ function switchView(viewName) {
 
 function syncAuthUi() {
   const isLoggedIn = Boolean(state.user);
+  const isUser = state.user?.role === 'user';
   const isCreator = state.user?.role === 'creator';
 
   getEl('guestActions').classList.toggle('hidden', isLoggedIn);
@@ -131,21 +155,23 @@ function syncAuthUi() {
   getEl('mobileGuestActions').classList.toggle('hidden', isLoggedIn);
   getEl('mobileUserActions').classList.toggle('hidden', !isLoggedIn);
 
-  // Tampilkan menu Koleksi untuk semua user login, dan Creator Studio khusus role creator.
-  getEl('navCollectionBtn').classList.toggle('hidden', !isLoggedIn);
-  getEl('mobileCollectionBtn').classList.toggle('hidden', !isLoggedIn);
+  // Pisahkan menu navigasi dengan tegas: User melihat Koleksi & Folder, Creator melihat Creator Studio.
+  getEl('navCollectionBtn').classList.toggle('hidden', !isUser);
+  getEl('mobileCollectionBtn').classList.toggle('hidden', !isUser);
   getEl('navStudioBtn').classList.toggle('hidden', !isCreator);
   getEl('mobileStudioBtn').classList.toggle('hidden', !isCreator);
 
   if (isLoggedIn) {
-    const roleLabel = isCreator ? 'Role: Creator' : 'Role: User';
+    const roleTag = isCreator ? 'ROLE: CREATOR' : 'ROLE: USER';
     getEl('userNameLabel').textContent = state.user.name;
-    getEl('userRoleLabel').textContent = roleLabel;
+    getEl('userRoleLabel').textContent = roleTag;
     getEl('mobileUserName').textContent = state.user.name;
-    getEl('mobileUserRole').textContent = roleLabel;
-  } else if (state.activeView !== 'catalog') {
+    getEl('mobileUserRole').textContent = roleTag;
+  } else if (state.activeView === 'collection' || state.activeView === 'studio') {
     switchView('catalog');
   }
+
+  renderHeroSlide();
 }
 
 async function fetchCurrentUser() {
@@ -159,6 +185,9 @@ async function fetchCurrentUser() {
     const { ok, payload } = await apiFetch('/me');
     if (ok && payload.user) {
       state.user = payload.user;
+      if (state.user.role === 'user') {
+        await loadFoldersQuietly();
+      }
     } else {
       clearSession();
     }
@@ -169,6 +198,205 @@ async function fetchCurrentUser() {
   syncAuthUi();
 }
 
+async function loadFoldersQuietly() {
+  try {
+    const { ok, payload } = await apiFetch('/folders');
+    if (ok && Array.isArray(payload.data)) {
+      state.folders = payload.data;
+    }
+  } catch {
+    state.folders = [];
+  }
+}
+
+/* Format judul spotlight dengan campuran font Syne + Instrument Serif */
+function renderMixedTitle(title) {
+  const parts = String(title || '').split(':');
+  if (parts.length > 1) {
+    return `${escapeHtml(parts[0])}: <span class="font-editorial font-normal text-[#1CD760]">${escapeHtml(parts.slice(1).join(':').trim())}</span>`;
+  }
+  const words = String(title || '').trim().split(/\s+/);
+  if (words.length >= 2) {
+    const last = words.pop();
+    return `${escapeHtml(words.join(' '))} <span class="font-editorial font-normal text-[#1CD760]">${escapeHtml(last)}</span>`;
+  }
+  return escapeHtml(title);
+}
+
+function renderHeroSlide() {
+  if (state.featured.length === 0) return;
+  const item = state.featured[state.heroIndex % state.featured.length];
+  const img = getEl('heroBackdropImg');
+
+  if (item.cover_url) {
+    img.src = item.cover_url;
+    img.alt = `Banner ${item.title}`;
+    img.classList.remove('hidden');
+  } else {
+    img.classList.add('hidden');
+  }
+
+  getEl('heroTypeTag').textContent = item.type;
+  getEl('heroRatingTag').innerHTML = `&#9733; ${item.average_rating ?? 'Baru'}`;
+  getEl('heroMetaTag').textContent = `${item.format_detail || ''} | ${item.release_year || '-'} | ${item.genre}`;
+  getEl('heroTitle').innerHTML = renderMixedTitle(item.title);
+  getEl('heroSynopsis').textContent = item.synopsis || 'Belum ada sinopsis.';
+
+  const quickBtn = getEl('heroQuickActionBtn');
+  if (state.user?.role === 'creator') {
+    quickBtn.textContent = 'Buka Creator Studio';
+  } else if (state.user?.role === 'user') {
+    quickBtn.textContent = '+ Simpan ke Koleksi';
+  } else {
+    quickBtn.textContent = 'Masuk untuk Simpan';
+  }
+
+  const strip = getEl('heroThumbStrip');
+  strip.innerHTML = state.featured
+    .map(
+      (f, idx) => `
+      <button
+        type="button"
+        data-hero-idx="${idx}"
+        aria-label="Pilih spotlight ${escapeHtml(f.title)}"
+        class="w-14 h-20 rounded-lg overflow-hidden border-2 shrink-0 transition ${
+          idx === state.heroIndex ? 'border-[#1CD760] scale-105' : 'border-white/20 opacity-65 hover:opacity-100'
+        }"
+      >
+        ${
+          f.cover_url
+            ? `<img src="${escapeHtml(f.cover_url)}" alt="${escapeHtml(f.title)}" class="w-full h-full object-cover">`
+            : `<span class="text-[10px] text-[#9AA4B2] p-1 block">${escapeHtml(f.title.slice(0, 8))}</span>`
+        }
+      </button>
+    `
+    )
+    .join('');
+
+  strip.querySelectorAll('[data-hero-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.heroIndex = Number(btn.dataset.heroIdx);
+      renderHeroSlide();
+    });
+  });
+}
+
+function buildPosterCardMarkup(item, { rank = null, extraActionHtml = '' } = {}) {
+  const ratingText = item.average_rating !== null && item.average_rating !== undefined ? item.average_rating : 'Baru';
+  const coverHtml = item.cover_url
+    ? `<img src="${escapeHtml(item.cover_url)}" alt="Poster ${escapeHtml(item.title)}" loading="lazy">`
+    : `<div class="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-[#10141A]">
+         <span class="line-badge mb-2">${escapeHtml(item.type)}</span>
+         <span class="text-xs text-[#9AA4B2]">Belum ada poster</span>
+       </div>`;
+
+  return `
+    <article class="poster-card">
+      <div class="poster-frame">
+        ${coverHtml}
+        ${rank !== null ? `<span class="rank-tag font-meta">${String(rank).padStart(2, '0')}</span>` : ''}
+        <div class="poster-bottom-scrim">
+          <span class="font-meta text-[11px] font-semibold text-[#F5F7FA] truncate">${escapeHtml(item.format_detail || item.type)}</span>
+          <span class="rating-chip font-meta">&#9733; ${escapeHtml(ratingText)}</span>
+        </div>
+      </div>
+      <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+        <div class="space-y-1">
+          <h3 class="text-sm font-bold text-[#F5F7FA] leading-snug clamp-2">${escapeHtml(item.title)}</h3>
+          <p class="text-xs text-[#9AA4B2] truncate">${escapeHtml(item.genre)}</p>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" data-detail-id="${item.id}" class="btn-secondary min-h-[44px] flex-1 text-xs px-2.5">
+            Detail
+          </button>
+          ${extraActionHtml}
+        </div>
+      </div>
+    </article>
+  `;
+}
+
+function renderTopRatedRail() {
+  const rail = getEl('topRatedRail');
+  const sorted = [...state.catalog]
+    .sort((a, b) => (b.average_rating ?? 0) - (a.average_rating ?? 0))
+    .slice(0, 8);
+
+  rail.innerHTML = sorted
+    .map((item, idx) => `<div class="rail-item">${buildPosterCardMarkup(item, { rank: idx + 1 })}</div>`)
+    .join('');
+
+  rail.querySelectorAll('[data-detail-id]').forEach((btn) => {
+    btn.addEventListener('click', () => openDetailModal(Number(btn.dataset.detailId)));
+  });
+}
+
+function renderCatalogGrid() {
+  const grid = getEl('catalogGrid');
+  const empty = getEl('catalogEmpty');
+
+  if (state.catalog.length === 0) {
+    grid.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+
+  empty.classList.add('hidden');
+  grid.innerHTML = state.catalog.map((item) => buildPosterCardMarkup(item)).join('');
+
+  grid.querySelectorAll('[data-detail-id]').forEach((btn) => {
+    btn.addEventListener('click', () => openDetailModal(Number(btn.dataset.detailId)));
+  });
+}
+
+async function loadCatalog() {
+  const loading = getEl('catalogLoading');
+  const errorBox = getEl('catalogError');
+  const empty = getEl('catalogEmpty');
+  const grid = getEl('catalogGrid');
+
+  loading.classList.remove('hidden');
+  errorBox.classList.add('hidden');
+  empty.classList.add('hidden');
+  grid.innerHTML = '';
+
+  const title = getEl('searchTitleInput').value.trim();
+  const type = getEl('filterTypeSelect').value;
+  const sort = getEl('sortCatalogSelect').value;
+  const params = new URLSearchParams();
+  if (title) params.set('title', title);
+  if (type) params.set('type', type);
+  if (sort) params.set('sort', sort);
+  const query = params.toString() ? `?${params.toString()}` : '';
+
+  try {
+    const { ok, payload } = await apiFetch(`/media${query}`);
+    if (!ok) {
+      throw new Error(payload.message || 'Gagal memuat katalog media.');
+    }
+
+    state.catalog = Array.isArray(payload.data) ? payload.data : [];
+    const total = payload.meta?.total ?? state.catalog.length;
+    getEl('catalogCountText').textContent = String(total);
+
+    if (!title && !type && state.catalog.length > 0) {
+      state.featured = state.catalog.filter((m) => m.cover_url).slice(0, 5);
+      if (state.featured.length === 0) state.featured = state.catalog.slice(0, 5);
+      renderHeroSlide();
+      renderTopRatedRail();
+    }
+
+    renderCatalogGrid();
+  } catch (err) {
+    getEl('catalogErrorText').textContent = err.message || 'Gagal menghubungi server API.';
+    errorBox.classList.remove('hidden');
+    getEl('catalogCountText').textContent = '0';
+  } finally {
+    loading.classList.add('hidden');
+  }
+}
+
+/* MODAL AUTENTIKASI */
 function openAuthModal(mode = 'login') {
   getEl('authModal').classList.remove('hidden');
   setAuthMode(mode);
@@ -209,14 +437,14 @@ function renderValidationErrors(errors, prefix) {
 async function handleLoginSubmit(event) {
   event.preventDefault();
   const errorBox = getEl('loginErrorBox');
-  const submitBtn = getEl('loginSubmitBtn');
+  const btn = getEl('loginSubmitBtn');
   const spinner = getEl('loginSpinner');
-  const submitText = getEl('loginSubmitText');
+  const text = getEl('loginSubmitText');
 
   errorBox.classList.add('hidden');
-  submitBtn.disabled = true;
+  btn.disabled = true;
   spinner.classList.remove('hidden');
-  submitText.textContent = 'Memproses...';
+  text.textContent = 'Memproses...';
 
   const formData = new FormData(event.target);
 
@@ -230,42 +458,44 @@ async function handleLoginSubmit(event) {
     });
 
     if (!ok) {
-      errorBox.textContent = payload.message || 'Login gagal. Periksa kembali email dan password Anda.';
+      errorBox.textContent = payload.message || 'Email atau password salah.';
       errorBox.classList.remove('hidden');
       return;
     }
 
     saveToken(payload.token);
     state.user = payload.user;
+    if (state.user.role === 'user') {
+      await loadFoldersQuietly();
+    }
     syncAuthUi();
     event.target.reset();
     closeAuthModal();
     showToast(`Selamat datang, ${state.user.name} (${state.user.role}).`, 'success');
-    await loadCatalog();
   } catch {
-    errorBox.textContent = 'Tidak dapat terhubung ke server API. Pastikan backend Laravel berjalan.';
+    errorBox.textContent = 'Tidak dapat terhubung ke server API.';
     errorBox.classList.remove('hidden');
   } finally {
-    submitBtn.disabled = false;
+    btn.disabled = false;
     spinner.classList.add('hidden');
-    submitText.textContent = 'Masuk Sekarang';
+    text.textContent = 'Masuk Sekarang';
   }
 }
 
 async function handleRegisterSubmit(event) {
   event.preventDefault();
   const errorBox = getEl('registerErrorBox');
-  const submitBtn = getEl('registerSubmitBtn');
+  const btn = getEl('registerSubmitBtn');
   const spinner = getEl('registerSpinner');
-  const submitText = getEl('registerSubmitText');
+  const text = getEl('registerSubmitText');
   const fields = ['name', 'username', 'email', 'password', 'role'];
 
   errorBox.classList.add('hidden');
   clearFieldErrors('reg-error-', fields);
 
-  submitBtn.disabled = true;
+  btn.disabled = true;
   spinner.classList.remove('hidden');
-  submitText.textContent = 'Mendaftarkan...';
+  text.textContent = 'Mendaftarkan...';
 
   const formData = new FormData(event.target);
 
@@ -283,29 +513,29 @@ async function handleRegisterSubmit(event) {
 
     if (status === 422) {
       renderValidationErrors(payload.errors, 'reg-error-');
-      errorBox.textContent = payload.message || 'Periksa kembali data pendaftaran Anda.';
+      errorBox.textContent = payload.message || 'Periksa kembali kolom yang tidak valid.';
       errorBox.classList.remove('hidden');
       return;
     }
 
     if (!ok) {
-      errorBox.textContent = payload.message || 'Pendaftaran gagal.';
+      errorBox.textContent = payload.message || 'Registrasi gagal.';
       errorBox.classList.remove('hidden');
       return;
     }
 
-    const registeredEmail = formData.get('email');
+    const email = formData.get('email');
     event.target.reset();
     setAuthMode('login');
-    getEl('loginEmail').value = String(registeredEmail || '');
-    showToast('Registrasi berhasil. Silakan masuk menggunakan akun yang baru dibuat.', 'success');
+    getEl('loginEmail').value = String(email || '');
+    showToast('Registrasi berhasil. Silakan masuk dengan akun baru Anda.', 'success');
   } catch {
     errorBox.textContent = 'Tidak dapat terhubung ke server API.';
     errorBox.classList.remove('hidden');
   } finally {
-    submitBtn.disabled = false;
+    btn.disabled = false;
     spinner.classList.add('hidden');
-    submitText.textContent = 'Buat Akun';
+    text.textContent = 'Buat Akun';
   }
 }
 
@@ -315,106 +545,31 @@ async function handleLogout() {
       await apiFetch('/logout', { method: 'POST' });
     }
   } catch {
-    // Tetap bersihkan token lokal walaupun server tidak merespons.
+    // Tetap bersihkan sesi lokal walau server offline.
   } finally {
     clearSession();
     syncAuthUi();
     switchView('catalog');
-    showToast('Anda telah keluar. Token JWT dihapus dan dinonaktifkan.', 'info');
+    showToast('Logout berhasil. Token JWT telah dihapus dan dinonaktifkan.', 'info');
   }
 }
 
-function buildCoverMarkup(item) {
-  if (item.cover_url) {
-    return `<img src="${escapeHtml(item.cover_url)}" alt="Cover ${escapeHtml(item.title)}" class="w-full h-48 object-cover bg-[#101318]">`;
-  }
-
-  return `
-    <div class="w-full h-48 bg-[#101318] border-b border-white/10 flex flex-col items-center justify-center p-4 text-center">
-      <span class="line-badge mb-2">${escapeHtml(item.type)}</span>
-      <span class="text-sm font-semibold text-[#9CA3AF]">Belum ada gambar cover</span>
-    </div>
-  `;
-}
-
-function renderCatalogCards() {
-  const grid = getEl('catalogGrid');
-  const empty = getEl('catalogEmpty');
-
-  if (state.catalog.length === 0) {
-    grid.innerHTML = '';
-    empty.classList.remove('hidden');
-    return;
-  }
-
-  empty.classList.add('hidden');
-  grid.innerHTML = state.catalog
-    .map(
-      (item) => `
-      <article class="media-card">
-        ${buildCoverMarkup(item)}
-        <div class="p-5 flex-1 flex flex-col justify-between gap-4">
-          <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="line-badge">${escapeHtml(item.type)}</span>
-              <span class="text-xs text-[#9CA3AF]">${escapeHtml(item.format_detail || '')}</span>
-            </div>
-            <h3 class="text-lg font-bold text-[#F4F5F7] leading-snug">${escapeHtml(item.title)}</h3>
-            <p class="text-xs text-[#9CA3AF]">${escapeHtml(item.creator)} &bull; ${escapeHtml(item.genre)}</p>
-            <p class="text-sm text-[#D1D5DB] clamp-2">${escapeHtml(item.synopsis || 'Belum ada ringkasan.')}</p>
-          </div>
-          <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
-            <span class="text-xs text-[#9CA3AF]">${escapeHtml(item.status)}</span>
-            <button type="button" data-detail-id="${item.id}" class="btn-secondary min-h-[44px] px-4 text-sm">
-              Lihat Detail
-            </button>
-          </div>
-        </div>
-      </article>
-    `
-    )
-    .join('');
-
-  grid.querySelectorAll('[data-detail-id]').forEach((btn) => {
-    btn.addEventListener('click', () => openDetailModal(Number(btn.dataset.detailId)));
+/* DETAIL MEDIA + FOLDER KOLEKSI + RATING BINTANG */
+function updateStarPickerUi(score) {
+  state.selectedStar = score;
+  getEl('selectedScoreText').textContent = score ? `${score} / 5 bintang dipilih` : 'Pilih 1 - 5 bintang';
+  document.querySelectorAll('#ratingStarPicker [data-star]').forEach((btn) => {
+    btn.classList.toggle('is-selected', Number(btn.dataset.star) <= score);
   });
 }
 
-async function loadCatalog() {
-  const loading = getEl('catalogLoading');
-  const errorBox = getEl('catalogError');
-  const empty = getEl('catalogEmpty');
-  const grid = getEl('catalogGrid');
-
-  loading.classList.remove('hidden');
-  errorBox.classList.add('hidden');
-  empty.classList.add('hidden');
-  grid.innerHTML = '';
-
-  const title = getEl('searchTitleInput').value.trim();
-  const type = getEl('filterTypeSelect').value;
-  const params = new URLSearchParams();
-  if (title) params.set('title', title);
-  if (type) params.set('type', type);
-  const query = params.toString() ? `?${params.toString()}` : '';
-
-  try {
-    const { ok, payload } = await apiFetch(`/media${query}`);
-    if (!ok) {
-      throw new Error(payload.message || 'Gagal memuat katalog media.');
-    }
-
-    state.catalog = Array.isArray(payload.data) ? payload.data : [];
-    const total = payload.meta?.total ?? state.catalog.length;
-    getEl('catalogCountText').textContent = `${total} judul`;
-    renderCatalogCards();
-  } catch (err) {
-    getEl('catalogErrorText').textContent = err.message || 'Gagal mengambil data katalog dari server API.';
-    errorBox.classList.remove('hidden');
-    getEl('catalogCountText').textContent = '0 judul';
-  } finally {
-    loading.classList.add('hidden');
-  }
+function populateDetailFolderSelect() {
+  const select = getEl('detailFolderSelect');
+  const options = ['<option value="">Pilih folder koleksi Anda...</option>'];
+  state.folders.forEach((f) => {
+    options.push(`<option value="${f.id}">${escapeHtml(f.name)} (${f.media_count ?? 0})</option>`);
+  });
+  select.innerHTML = options.join('');
 }
 
 async function openDetailModal(mediaId) {
@@ -423,6 +578,11 @@ async function openDetailModal(mediaId) {
   getEl('detailLoading').classList.remove('hidden');
   getEl('detailBody').classList.add('hidden');
   getEl('detailActionError').classList.add('hidden');
+  getEl('ratingFormError').classList.add('hidden');
+
+  if (state.user?.role === 'user') {
+    await loadFoldersQuietly();
+  }
 
   try {
     const { ok, payload } = await apiFetch(`/media/${mediaId}`);
@@ -432,26 +592,70 @@ async function openDetailModal(mediaId) {
 
     const item = payload.data;
     getEl('detailTypeBadge').textContent = item.type;
+    getEl('detailAvgRatingBadge').innerHTML = `&#9733; ${item.average_rating ?? 'Belum ada'}`;
     getEl('detailTitle').textContent = item.title;
     getEl('detailMeta').textContent = `${item.creator} | ${item.genre} | ${item.release_year || '-'}`;
     getEl('detailSynopsis').textContent = item.synopsis || 'Belum ada sinopsis.';
     getEl('detailFormat').textContent = item.format_detail || '-';
     getEl('detailStatus').textContent = item.status;
-    getEl('detailCollectors').textContent = `${item.collectors_count ?? 0} pengguna`;
+    getEl('detailCollectors').textContent = `${item.collectors_count ?? 0} user`;
 
     const coverWrap = getEl('detailCoverWrap');
-    const openLink = getEl('detailOpenCoverLink');
+    const links = [getEl('detailOpenCoverLink'), getEl('detailCreatorCoverLink'), getEl('detailGuestCoverLink')];
     if (item.cover_url) {
       getEl('detailCoverImg').src = item.cover_url;
-      openLink.href = item.cover_url;
       coverWrap.classList.remove('hidden');
-      openLink.classList.remove('hidden');
+      links.forEach((a) => {
+        a.href = item.cover_url;
+        a.classList.remove('hidden');
+      });
     } else {
       coverWrap.classList.add('hidden');
-      openLink.classList.add('hidden');
+      links.forEach((a) => a.classList.add('hidden'));
     }
 
-    getEl('detailCollectText').textContent = state.user ? 'Simpan ke Koleksi' : 'Masuk untuk Simpan';
+    const isUser = state.user?.role === 'user';
+    const isCreator = state.user?.role === 'creator';
+
+    getEl('detailUserControls').classList.toggle('hidden', !isUser);
+    getEl('ratingForm').classList.toggle('hidden', !isUser);
+    getEl('detailCreatorNotice').classList.toggle('hidden', !isCreator);
+    getEl('detailGuestNotice').classList.toggle('hidden', Boolean(state.user));
+
+    if (isUser) {
+      populateDetailFolderSelect();
+    }
+
+    // Render daftar ulasan bintang dari penonton.
+    const ratings = Array.isArray(item.ratings) ? item.ratings : [];
+    getEl('detailRatingsCount').textContent = String(item.ratings_count ?? ratings.length);
+    const listEl = getEl('detailRatingsList');
+
+    if (ratings.length === 0) {
+      listEl.innerHTML = '<p class="text-xs text-[#9AA4B2]">Belum ada ulasan untuk judul ini.</p>';
+    } else {
+      listEl.innerHTML = ratings
+        .map(
+          (r) => `
+          <div class="p-3 rounded-xl bg-[#0F1318] border border-white/10 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-[#F5F7FA]">${escapeHtml(r.user?.name || 'Pengguna')}</span>
+              <span class="rating-chip font-meta">&#9733; ${escapeHtml(r.score)} / 5</span>
+            </div>
+            ${r.review ? `<p class="text-xs text-[#D1D5DB]">${escapeHtml(r.review)}</p>` : ''}
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    // Isi form rating jika user saat ini sudah pernah menilai media ini.
+    const myRating = isUser ? ratings.find((r) => Number(r.user_id) === Number(state.user.id)) : null;
+    updateStarPickerUi(myRating ? Number(myRating.score) : 0);
+    getEl('ratingReviewInput').value = myRating?.review || '';
+    getEl('ratingSubmitText').textContent = myRating ? 'Perbarui Rating' : 'Kirim Rating';
+    getEl('ratingDeleteBtn').classList.toggle('hidden', !myRating);
+
     getEl('detailBody').classList.remove('hidden');
   } catch (err) {
     getEl('detailTitle').textContent = 'Gagal Memuat Detail';
@@ -468,10 +672,13 @@ function closeDetailModal() {
   state.activeDetailId = null;
 }
 
-async function handleSaveToCollection() {
+async function handleSaveToGeneralCollection(mediaId = state.activeDetailId) {
   if (!state.user) {
-    closeDetailModal();
     openAuthModal('login');
+    return;
+  }
+  if (state.user.role !== 'user') {
+    switchView('studio');
     return;
   }
 
@@ -486,20 +693,171 @@ async function handleSaveToCollection() {
   try {
     const { ok, status, payload } = await apiFetch('/my-collection', {
       method: 'POST',
+      body: JSON.stringify({ media_id: mediaId }),
+    });
+
+    if (!ok) {
+      const msg = status === 409 ? 'Media ini sudah ada di koleksi pribadi Anda.' : payload.message || 'Gagal menyimpan.';
+      errorBox.textContent = msg;
+      errorBox.classList.remove('hidden');
+      showToast(msg, 'error');
+      return;
+    }
+
+    showToast('Berhasil disimpan ke Koleksi Saya.', 'success');
+    if (state.activeDetailId === mediaId) {
+      await openDetailModal(mediaId);
+    }
+  } catch {
+    showToast('Gagal menghubungi server.', 'error');
+  } finally {
+    btn.disabled = false;
+    spinner.classList.add('hidden');
+  }
+}
+
+async function handleAddDetailToFolder() {
+  const folderId = getEl('detailFolderSelect').value;
+  const errorBox = getEl('detailActionError');
+  errorBox.classList.add('hidden');
+
+  if (!folderId) {
+    errorBox.textContent = 'Pilih folder koleksi terlebih dahulu atau buat folder baru di tab Koleksi & Folder.';
+    errorBox.classList.remove('hidden');
+    return;
+  }
+
+  try {
+    const { ok, status, payload } = await apiFetch(`/folders/${folderId}/media`, {
+      method: 'POST',
       body: JSON.stringify({ media_id: state.activeDetailId }),
     });
 
     if (!ok) {
-      errorBox.textContent =
-        status === 409 ? 'Media ini sudah tersimpan di koleksi pribadi Anda.' : payload.message || 'Gagal menyimpan ke koleksi.';
+      errorBox.textContent = status === 409 ? 'Media sudah ada di dalam folder tersebut.' : payload.message || 'Gagal memasukkan ke folder.';
       errorBox.classList.remove('hidden');
       return;
     }
 
-    showToast('Media berhasil disimpan ke koleksi pribadi Anda.', 'success');
+    showToast('Media berhasil dimasukkan ke folder koleksi Anda.', 'success');
     await openDetailModal(state.activeDetailId);
   } catch {
-    errorBox.textContent = 'Koneksi ke server gagal saat menyimpan koleksi.';
+    errorBox.textContent = 'Koneksi gagal saat menyimpan ke folder.';
+    errorBox.classList.remove('hidden');
+  }
+}
+
+async function handleRatingSubmit(event) {
+  event.preventDefault();
+  const errorEl = getEl('ratingFormError');
+  errorEl.classList.add('hidden');
+
+  if (!state.selectedStar) {
+    errorEl.textContent = 'Silakan pilih 1 sampai 5 bintang terlebih dahulu.';
+    errorEl.classList.remove('hidden');
+    return;
+  }
+
+  const btn = getEl('ratingSubmitBtn');
+  const spinner = getEl('ratingSpinner');
+  btn.disabled = true;
+  spinner.classList.remove('hidden');
+
+  try {
+    const { ok, payload } = await apiFetch(`/media/${state.activeDetailId}/ratings`, {
+      method: 'POST',
+      body: JSON.stringify({
+        score: state.selectedStar,
+        review: getEl('ratingReviewInput').value.trim() || null,
+      }),
+    });
+
+    if (!ok) {
+      errorEl.textContent = payload.message || 'Gagal menyimpan rating.';
+      errorEl.classList.remove('hidden');
+      return;
+    }
+
+    showToast('Rating dan ulasan Anda berhasil disimpan.', 'success');
+    await Promise.all([openDetailModal(state.activeDetailId), loadCatalog()]);
+  } catch {
+    errorEl.textContent = 'Koneksi ke server gagal.';
+    errorEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    spinner.classList.add('hidden');
+  }
+}
+
+async function handleRatingDelete() {
+  try {
+    const { ok, payload } = await apiFetch(`/media/${state.activeDetailId}/ratings`, {
+      method: 'DELETE',
+    });
+    if (!ok) {
+      showToast(payload.message || 'Gagal menghapus rating.', 'error');
+      return;
+    }
+    showToast('Rating Anda telah dihapus.', 'info');
+    await Promise.all([openDetailModal(state.activeDetailId), loadCatalog()]);
+  } catch {
+    showToast('Koneksi gagal saat menghapus rating.', 'error');
+  }
+}
+
+/* KOLEKSI & FOLDER PRIBADI (KHUSUS USER) */
+function openFolderModal() {
+  getEl('folderForm').reset();
+  getEl('folderFormError').classList.add('hidden');
+  clearFieldErrors('folder-error-', ['name', 'description']);
+  getEl('folderModal').classList.remove('hidden');
+}
+
+function closeFolderModal() {
+  getEl('folderModal').classList.add('hidden');
+}
+
+async function handleCreateFolderSubmit(event) {
+  event.preventDefault();
+  const errorBox = getEl('folderFormError');
+  const btn = getEl('folderSubmitBtn');
+  const spinner = getEl('folderSpinner');
+  errorBox.classList.add('hidden');
+  clearFieldErrors('folder-error-', ['name', 'description']);
+
+  btn.disabled = true;
+  spinner.classList.remove('hidden');
+
+  const formData = new FormData(event.target);
+
+  try {
+    const { ok, status, payload } = await apiFetch('/folders', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: formData.get('name'),
+        description: formData.get('description') || null,
+      }),
+    });
+
+    if (status === 422) {
+      renderValidationErrors(payload.errors, 'folder-error-');
+      errorBox.textContent = payload.message || 'Validasi folder gagal.';
+      errorBox.classList.remove('hidden');
+      return;
+    }
+
+    if (!ok) {
+      errorBox.textContent = payload.message || 'Gagal membuat folder.';
+      errorBox.classList.remove('hidden');
+      return;
+    }
+
+    closeFolderModal();
+    state.activeFolderId = payload.data?.id ?? 'all';
+    showToast('Folder koleksi baru berhasil dibuat.', 'success');
+    await loadUserCollectionAndFolders();
+  } catch {
+    errorBox.textContent = 'Tidak dapat terhubung ke server API.';
     errorBox.classList.remove('hidden');
   } finally {
     btn.disabled = false;
@@ -507,60 +865,103 @@ async function handleSaveToCollection() {
   }
 }
 
-async function loadCollection() {
+function renderFolderTabs() {
+  const bar = getEl('folderTabsBar');
+  const pills = [
+    `<button type="button" data-folder-tab="all" class="folder-pill ${state.activeFolderId === 'all' ? 'is-active' : ''}">
+      <span>Semua Koleksi</span>
+      <span class="font-meta text-xs text-[#9AA4B2]">${state.collection.length}</span>
+    </button>`,
+  ];
+
+  state.folders.forEach((f) => {
+    const isActive = Number(state.activeFolderId) === Number(f.id);
+    pills.push(`
+      <button type="button" data-folder-tab="${f.id}" class="folder-pill ${isActive ? 'is-active' : ''}">
+        <span>${escapeHtml(f.name)}</span>
+        <span class="font-meta text-xs text-[#9AA4B2]">${f.media_count ?? (f.media?.length || 0)}</span>
+      </button>
+    `);
+  });
+
+  bar.innerHTML = pills.join('');
+  bar.querySelectorAll('[data-folder-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.activeFolderId = btn.dataset.folderTab === 'all' ? 'all' : Number(btn.dataset.folderTab);
+      renderFolderTabs();
+      renderActiveFolderContent();
+    });
+  });
+}
+
+function renderActiveFolderContent() {
+  const grid = getEl('collectionGrid');
+  const empty = getEl('collectionEmpty');
+  const header = getEl('activeFolderHeader');
+
+  let items = [];
+  if (state.activeFolderId === 'all') {
+    header.classList.add('hidden');
+    items = state.collection;
+  } else {
+    const folder = state.folders.find((f) => Number(f.id) === Number(state.activeFolderId));
+    if (!folder) {
+      state.activeFolderId = 'all';
+      renderFolderTabs();
+      renderActiveFolderContent();
+      return;
+    }
+    header.classList.remove('hidden');
+    getEl('activeFolderTitle').textContent = folder.name;
+    getEl('activeFolderDesc').textContent = folder.description || 'Folder koleksi pribadi Anda.';
+    items = Array.isArray(folder.media) ? folder.media : [];
+  }
+
+  if (items.length === 0) {
+    grid.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+
+  empty.classList.add('hidden');
+  grid.innerHTML = items
+    .map((item) =>
+      buildPosterCardMarkup(item, {
+        extraActionHtml: `<button type="button" data-col-remove="${item.id}" class="btn-danger min-h-[44px] px-3 text-xs">Hapus</button>`,
+      })
+    )
+    .join('');
+
+  grid.querySelectorAll('[data-detail-id]').forEach((btn) => {
+    btn.addEventListener('click', () => openDetailModal(Number(btn.dataset.detailId)));
+  });
+
+  grid.querySelectorAll('[data-col-remove]').forEach((btn) => {
+    btn.addEventListener('click', () => removeMediaFromActiveCollection(Number(btn.dataset.colRemove)));
+  });
+}
+
+async function loadUserCollectionAndFolders() {
   const loading = getEl('collectionLoading');
   const errorBox = getEl('collectionError');
   const empty = getEl('collectionEmpty');
-  const grid = getEl('collectionGrid');
 
   loading.classList.remove('hidden');
   errorBox.classList.add('hidden');
   empty.classList.add('hidden');
-  grid.innerHTML = '';
+  getEl('collectionGrid').innerHTML = '';
 
   try {
-    const { ok, payload } = await apiFetch('/my-collection');
-    if (!ok) {
-      throw new Error(payload.message || 'Gagal memuat koleksi pribadi.');
+    const [colRes, folderRes] = await Promise.all([apiFetch('/my-collection'), apiFetch('/folders')]);
+    if (!colRes.ok || !folderRes.ok) {
+      throw new Error(colRes.payload.message || folderRes.payload.message || 'Gagal memuat koleksi.');
     }
 
-    state.collection = Array.isArray(payload.data) ? payload.data : [];
+    state.collection = Array.isArray(colRes.payload.data) ? colRes.payload.data : [];
+    state.folders = Array.isArray(folderRes.payload.data) ? folderRes.payload.data : [];
 
-    if (state.collection.length === 0) {
-      empty.classList.remove('hidden');
-      return;
-    }
-
-    grid.innerHTML = state.collection
-      .map(
-        (item) => `
-        <article class="media-card">
-          ${buildCoverMarkup(item)}
-          <div class="p-5 flex-1 flex flex-col justify-between gap-4">
-            <div class="space-y-2">
-              <div class="flex items-center justify-between gap-2">
-                <span class="line-badge">${escapeHtml(item.type)}</span>
-                <span class="text-xs text-[#9CA3AF]">${escapeHtml(item.format_detail || '')}</span>
-              </div>
-              <h3 class="text-lg font-bold text-[#F4F5F7]">${escapeHtml(item.title)}</h3>
-              <p class="text-xs text-[#9CA3AF]">${escapeHtml(item.creator)}</p>
-            </div>
-            <div class="flex items-center gap-2 pt-2 border-t border-white/10">
-              <button type="button" data-col-detail="${item.id}" class="btn-secondary flex-1">Detail</button>
-              <button type="button" data-col-remove="${item.id}" class="btn-danger">Hapus</button>
-            </div>
-          </div>
-        </article>
-      `
-      )
-      .join('');
-
-    grid.querySelectorAll('[data-col-detail]').forEach((btn) => {
-      btn.addEventListener('click', () => openDetailModal(Number(btn.dataset.colDetail)));
-    });
-    grid.querySelectorAll('[data-col-remove]').forEach((btn) => {
-      btn.addEventListener('click', () => removeFromCollection(Number(btn.dataset.colRemove)));
-    });
+    renderFolderTabs();
+    renderActiveFolderContent();
   } catch (err) {
     getEl('collectionErrorText').textContent = err.message;
     errorBox.classList.remove('hidden');
@@ -569,24 +970,40 @@ async function loadCollection() {
   }
 }
 
-async function removeFromCollection(mediaId) {
-  try {
-    const { ok, payload } = await apiFetch(`/my-collection/${mediaId}`, {
-      method: 'DELETE',
-    });
+async function removeMediaFromActiveCollection(mediaId) {
+  const endpoint =
+    state.activeFolderId === 'all' ? `/my-collection/${mediaId}` : `/folders/${state.activeFolderId}/media/${mediaId}`;
 
+  try {
+    const { ok, payload } = await apiFetch(endpoint, { method: 'DELETE' });
     if (!ok) {
-      showToast(payload.message || 'Gagal menghapus media dari koleksi.', 'error');
+      showToast(payload.message || 'Gagal menghapus media.', 'error');
       return;
     }
-
-    showToast('Media dihapus dari koleksi pribadi Anda.', 'info');
-    await loadCollection();
+    showToast(state.activeFolderId === 'all' ? 'Dihapus dari Koleksi Saya.' : 'Dikeluarkan dari folder.', 'info');
+    await loadUserCollectionAndFolders();
   } catch {
-    showToast('Gagal menghubungi server saat menghapus koleksi.', 'error');
+    showToast('Gagal menghubungi server.', 'error');
   }
 }
 
+async function handleDeleteActiveFolder() {
+  if (state.activeFolderId === 'all') return;
+  try {
+    const { ok, payload } = await apiFetch(`/folders/${state.activeFolderId}`, { method: 'DELETE' });
+    if (!ok) {
+      showToast(payload.message || 'Gagal menghapus folder.', 'error');
+      return;
+    }
+    state.activeFolderId = 'all';
+    showToast('Folder koleksi berhasil dihapus.', 'info');
+    await loadUserCollectionAndFolders();
+  } catch {
+    showToast('Koneksi gagal saat menghapus folder.', 'error');
+  }
+}
+
+/* CREATOR STUDIO (KHUSUS ROLE CREATOR) */
 function resetStudioForm() {
   getEl('studioForm').reset();
   getEl('studioMediaId').value = '';
@@ -637,10 +1054,16 @@ async function loadStudioMedia() {
   try {
     const { ok, payload } = await apiFetch('/creator/media');
     if (!ok) {
-      throw new Error(payload.message || 'Gagal memuat konten Creator Studio.');
+      throw new Error(payload.message || 'Gagal memuat karya Creator Studio.');
     }
 
     state.studioMedia = Array.isArray(payload.data) ? payload.data : [];
+    getEl('studioStatCount').textContent = String(state.studioMedia.length);
+
+    const rated = state.studioMedia.filter((m) => m.average_rating !== null && m.average_rating !== undefined);
+    const avgAll =
+      rated.length > 0 ? (rated.reduce((sum, m) => sum + Number(m.average_rating), 0) / rated.length).toFixed(1) : '-';
+    getEl('studioStatRating').textContent = avgAll === '-' ? '-' : `★ ${avgAll}`;
 
     if (state.studioMedia.length === 0) {
       empty.classList.remove('hidden');
@@ -651,29 +1074,29 @@ async function loadStudioMedia() {
       .map(
         (item) => `
         <article class="surface-panel p-4 flex flex-col sm:flex-row gap-4">
-          <div class="w-full sm:w-32 h-32 rounded-xl overflow-hidden bg-[#101318] border border-white/10 shrink-0">
+          <div class="w-full sm:w-28 aspect-[2/3] rounded-xl overflow-hidden bg-[#0F1318] border border-white/10 shrink-0">
             ${
               item.cover_url
                 ? `<img src="${escapeHtml(item.cover_url)}" alt="Cover ${escapeHtml(item.title)}" class="w-full h-full object-cover">`
-                : `<div class="w-full h-full flex items-center justify-center text-xs text-[#9CA3AF]">Tanpa Cover</div>`
+                : `<div class="w-full h-full flex items-center justify-center text-xs text-[#9AA4B2]">Tanpa Cover</div>`
             }
           </div>
           <div class="flex-1 flex flex-col justify-between gap-3">
             <div>
               <div class="flex flex-wrap items-center gap-2 mb-1">
                 <span class="line-badge">${escapeHtml(item.type)}</span>
-                <span class="text-xs text-[#9CA3AF]">${escapeHtml(item.format_detail || '')}</span>
-                <span class="text-xs text-[#9CA3AF]">&bull; ${escapeHtml(item.status)}</span>
+                <span class="rating-chip font-meta">&#9733; ${escapeHtml(item.average_rating ?? 'Baru')} (${escapeHtml(item.ratings_count ?? 0)})</span>
+                <span class="font-meta text-xs text-[#9AA4B2]">${escapeHtml(item.format_detail || '')}</span>
               </div>
-              <h4 class="text-lg font-bold text-[#F4F5F7]">${escapeHtml(item.title)}</h4>
-              <p class="text-xs text-[#9CA3AF]">${escapeHtml(item.creator)} &bull; ${escapeHtml(item.genre)}</p>
+              <h4 class="font-display text-lg font-bold text-[#F5F7FA]">${escapeHtml(item.title)}</h4>
+              <p class="text-xs text-[#9AA4B2]">${escapeHtml(item.creator)} | ${escapeHtml(item.genre)} | ${escapeHtml(item.collectors_count ?? 0)} kolektor</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <button type="button" data-studio-edit="${item.id}" class="btn-secondary min-h-[44px]">Edit</button>
-              <button type="button" data-studio-delete="${item.id}" class="btn-danger min-h-[44px]">Hapus</button>
+              <button type="button" data-studio-edit="${item.id}" class="btn-secondary">Edit</button>
+              <button type="button" data-studio-delete="${item.id}" class="btn-danger">Hapus</button>
               ${
                 item.cover_url
-                  ? `<a href="${escapeHtml(item.cover_url)}" target="_blank" rel="noopener noreferrer" class="btn-secondary min-h-[44px]">Lihat Gambar</a>`
+                  ? `<a href="${escapeHtml(item.cover_url)}" target="_blank" rel="noopener noreferrer" class="btn-secondary">Lihat Poster</a>`
                   : ''
               }
             </div>
@@ -718,7 +1141,6 @@ async function handleStudioSubmit(event) {
   spinner.classList.remove('hidden');
   text.textContent = isEdit ? 'Menyimpan...' : 'Mengunggah...';
 
-  // Gunakan FormData agar file gambar cover terkirim sebagai multipart/form-data.
   const formData = new FormData(event.target);
   const coverInput = getEl('studioCover');
   if (!coverInput.files || coverInput.files.length === 0) {
@@ -741,19 +1163,19 @@ async function handleStudioSubmit(event) {
 
     if (status === 422) {
       renderValidationErrors(payload.errors, 'error-');
-      errorBox.textContent = payload.message || 'Validasi gagal. Periksa kembali kolom yang bertanda merah.';
+      errorBox.textContent = payload.message || 'Validasi gagal. Periksa kolom yang ditandai.';
       errorBox.classList.remove('hidden');
       return;
     }
 
     if (!ok) {
-      errorBox.textContent = payload.message || 'Gagal menyimpan konten ke Creator Studio.';
+      errorBox.textContent = payload.message || 'Gagal menyimpan konten.';
       errorBox.classList.remove('hidden');
       return;
     }
 
     resetStudioForm();
-    showToast(isEdit ? 'Konten berhasil diperbarui.' : 'Konten baru dan gambar cover berhasil diunggah.', 'success');
+    showToast(isEdit ? 'Konten berhasil diperbarui.' : 'Konten baru dan poster berhasil diterbitkan.', 'success');
     await Promise.all([loadStudioMedia(), loadCatalog()]);
   } catch {
     errorBox.textContent = 'Gagal terhubung ke server saat mengunggah konten.';
@@ -767,121 +1189,19 @@ async function handleStudioSubmit(event) {
 
 async function deleteStudioMedia(mediaId) {
   try {
-    const { ok, payload } = await apiFetch(`/creator/media/${mediaId}`, {
-      method: 'DELETE',
-    });
-
+    const { ok, payload } = await apiFetch(`/creator/media/${mediaId}`, { method: 'DELETE' });
     if (!ok) {
       showToast(payload.message || 'Gagal menghapus konten.', 'error');
       return;
     }
-
-    showToast('Konten media berhasil dihapus dari Creator Studio dan katalog.', 'info');
+    showToast('Konten dihapus dari Creator Studio dan katalog.', 'info');
     await Promise.all([loadStudioMedia(), loadCatalog()]);
   } catch {
-    showToast('Koneksi gagal saat menghapus konten.', 'error');
+    showToast('Gagal menghubungi server.', 'error');
   }
 }
 
-function bindEvents() {
-  document.querySelectorAll('[data-view]').forEach((btn) => {
-    btn.addEventListener('click', () => switchView(btn.dataset.view));
-  });
-
-  getEl('brandLink').addEventListener('click', (e) => {
-    e.preventDefault();
-    switchView('catalog');
-  });
-
-  getEl('mobileMenuBtn').addEventListener('click', () => {
-    const drawer = getEl('mobileDrawer');
-    const isHidden = drawer.classList.toggle('hidden');
-    getEl('mobileMenuBtn').setAttribute('aria-expanded', String(!isHidden));
-  });
-
-  getEl('openLoginBtn').addEventListener('click', () => openAuthModal('login'));
-  getEl('openRegisterBtn').addEventListener('click', () => openAuthModal('register'));
-  getEl('mobileLoginBtn').addEventListener('click', () => openAuthModal('login'));
-  getEl('mobileRegisterBtn').addEventListener('click', () => openAuthModal('register'));
-  getEl('closeAuthModalBtn').addEventListener('click', closeAuthModal);
-  getEl('tabLoginBtn').addEventListener('click', () => setAuthMode('login'));
-  getEl('tabRegisterBtn').addEventListener('click', () => setAuthMode('register'));
-
-  getEl('loginForm').addEventListener('submit', handleLoginSubmit);
-  getEl('registerForm').addEventListener('submit', handleRegisterSubmit);
-  getEl('logoutBtn').addEventListener('click', handleLogout);
-  getEl('mobileLogoutBtn').addEventListener('click', handleLogout);
-
-  getEl('filterForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    loadCatalog();
-  });
-  getEl('resetFilterBtn').addEventListener('click', () => {
-    getEl('searchTitleInput').value = '';
-    getEl('filterTypeSelect').value = '';
-    loadCatalog();
-  });
-  getEl('retryCatalogBtn').addEventListener('click', loadCatalog);
-
-  getEl('closeDetailModalBtn').addEventListener('click', closeDetailModal);
-  getEl('detailCollectBtn').addEventListener('click', handleSaveToCollection);
-  getEl('refreshCollectionBtn').addEventListener('click', loadCollection);
-  getEl('goToCatalogFromCollection').addEventListener('click', () => switchView('catalog'));
-
-  getEl('studioForm').addEventListener('submit', handleStudioSubmit);
-  getEl('resetStudioFormBtn').addEventListener('click', resetStudioForm);
-  getEl('studioCancelEditBtn').addEventListener('click', resetStudioForm);
-  getEl('retryStudioBtn').addEventListener('click', loadStudioMedia);
-  getEl('closeToastBtn').addEventListener('click', hideToast);
-
-  // Tampilkan preview gambar sebelum dikirim ke API.
-  getEl('studioCover').addEventListener('change', (e) => {
-    const file = e.target.files?.[0];
-    if (!file) {
-      getEl('coverPreviewWrap').classList.add('hidden');
-      return;
-    }
-    const previewUrl = URL.createObjectURL(file);
-    getEl('coverPreviewImg').src = previewUrl;
-    getEl('coverPreviewWrap').classList.remove('hidden');
-  });
-
-  // Tutup modal dengan tombol Escape agar ramah keyboard.
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      closeAuthModal();
-      closeDetailModal();
-    }
-  });
-
-  getEl('vibeSearchForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    vibeState.search = getEl('vibeSearchInput').value.trim();
-    loadVibeGrid({ reset: true });
-  });
-
-  document.querySelectorAll('[data-vibe-genre]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      vibeState.genre = btn.dataset.vibeGenre;
-      document.querySelectorAll('[data-vibe-genre]').forEach((b) => {
-        b.classList.toggle('is-active', b.dataset.vibeGenre === vibeState.genre);
-      });
-      renderVibeGrid();
-    });
-  });
-
-  getEl('vibeLoadMoreBtn').addEventListener('click', () => loadVibeGrid({ reset: false }));
-  getEl('retryVibeBtn').addEventListener('click', () => loadVibeGrid({ reset: true }));
-}
-
-const KITSU_ANIME_URL = 'https://kitsu.io/api/edge/anime';
-const vibeState = {
-  items: [],
-  nextUrl: null,
-  search: '',
-  genre: 'all',
-};
-
+/* THE VIBE GRID (KITSU LIVE API - MODUL 2) */
 function normalizeKitsuItem(item, included = []) {
   const attrs = item.attributes || {};
   const genreIds = item.relationships?.genres?.data?.map((g) => g.id) || [];
@@ -895,7 +1215,7 @@ function normalizeKitsuItem(item, included = []) {
   return {
     id: item.id,
     title: titles.en || titles.en_jp || titles.ja_jp || 'Tanpa Judul',
-    episodes: attrs.episodeCount ? `${attrs.episodeCount} Episode` : 'Ongoing',
+    episodes: attrs.episodeCount ? `${attrs.episodeCount} Eps` : 'Ongoing',
     score,
     genres,
     synopsis: attrs.synopsis || 'Belum ada sinopsis.',
@@ -923,22 +1243,21 @@ function renderVibeGrid() {
   grid.innerHTML = filtered
     .map(
       (item) => `
-      <article class="media-card">
-        ${
-          item.poster
-            ? `<img src="${escapeHtml(item.poster)}" alt="Poster ${escapeHtml(item.title)}" class="w-full h-56 object-cover bg-[#101318]">`
-            : `<div class="w-full h-56 bg-[#101318] flex items-center justify-center text-xs text-[#9CA3AF]">Tanpa Poster</div>`
-        }
-        <div class="p-4 flex-1 flex flex-col justify-between gap-3">
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
-              <span class="line-badge">${escapeHtml(item.episodes)}</span>
-              ${item.score ? `<span class="text-xs font-semibold text-[#F4F5F7]">Skor ${escapeHtml(item.score)}</span>` : ''}
-            </div>
-            <h3 class="text-base font-bold text-[#F4F5F7] leading-snug">${escapeHtml(item.title)}</h3>
-            <p class="text-xs text-[#9CA3AF]">${escapeHtml(item.genres.slice(0, 3).join(', ') || 'Anime')}</p>
-            <p class="text-xs text-[#D1D5DB] clamp-2">${escapeHtml(item.synopsis)}</p>
+      <article class="poster-card">
+        <div class="poster-frame">
+          ${
+            item.poster
+              ? `<img src="${escapeHtml(item.poster)}" alt="Poster ${escapeHtml(item.title)}" loading="lazy">`
+              : `<div class="w-full h-full flex items-center justify-center text-xs text-[#9AA4B2]">Tanpa Poster</div>`
+          }
+          <div class="poster-bottom-scrim">
+            <span class="font-meta text-[11px] font-semibold text-[#F5F7FA]">${escapeHtml(item.episodes)}</span>
+            ${item.score ? `<span class="rating-chip font-meta">&#9733; ${escapeHtml(item.score)}</span>` : ''}
           </div>
+        </div>
+        <div class="p-3.5 space-y-1">
+          <h3 class="text-sm font-bold text-[#F5F7FA] clamp-2">${escapeHtml(item.title)}</h3>
+          <p class="text-xs text-[#9AA4B2] truncate">${escapeHtml(item.genres.slice(0, 3).join(', ') || 'Anime')}</p>
         </div>
       </article>
     `
@@ -971,7 +1290,7 @@ async function loadVibeGrid({ reset = true } = {}) {
     let url = vibeState.nextUrl;
     if (reset) {
       const u = new URL(KITSU_ANIME_URL);
-      u.searchParams.set('page[limit]', '12');
+      u.searchParams.set('page[limit]', '15');
       u.searchParams.set('sort', '-userCount');
       u.searchParams.set('include', 'genres');
       if (vibeState.search) u.searchParams.set('filter[text]', vibeState.search);
@@ -988,13 +1307,152 @@ async function loadVibeGrid({ reset = true } = {}) {
     renderVibeGrid();
     loadMoreBtn.classList.toggle('hidden', !vibeState.nextUrl);
   } catch (err) {
-    getEl('vibeErrorText').textContent = err.message || 'Gagal memuat data dari Kitsu API.';
+    getEl('vibeErrorText').textContent = err.message || 'Gagal memuat anime dari Kitsu API.';
     errorBox.classList.remove('hidden');
   } finally {
     loading.classList.add('hidden');
     loadMoreBtn.disabled = false;
     loadMoreBtn.textContent = 'Muat Lebih Banyak';
   }
+}
+
+function bindEvents() {
+  document.querySelectorAll('[data-view]').forEach((btn) => {
+    btn.addEventListener('click', () => switchView(btn.dataset.view));
+  });
+
+  getEl('brandLink').addEventListener('click', (e) => {
+    e.preventDefault();
+    switchView('catalog');
+  });
+
+  getEl('mobileMenuBtn').addEventListener('click', () => {
+    const drawer = getEl('mobileDrawer');
+    const isHidden = drawer.classList.toggle('hidden');
+    getEl('mobileMenuBtn').setAttribute('aria-expanded', String(!isHidden));
+  });
+
+  getEl('heroPrevBtn').addEventListener('click', () => {
+    if (!state.featured.length) return;
+    state.heroIndex = (state.heroIndex - 1 + state.featured.length) % state.featured.length;
+    renderHeroSlide();
+  });
+  getEl('heroNextBtn').addEventListener('click', () => {
+    if (!state.featured.length) return;
+    state.heroIndex = (state.heroIndex + 1) % state.featured.length;
+    renderHeroSlide();
+  });
+  getEl('heroDetailBtn').addEventListener('click', () => {
+    const item = state.featured[state.heroIndex % state.featured.length];
+    if (item) openDetailModal(item.id);
+  });
+  getEl('heroQuickActionBtn').addEventListener('click', () => {
+    const item = state.featured[state.heroIndex % state.featured.length];
+    if (!item) return;
+    if (!state.user) {
+      openAuthModal('login');
+    } else if (state.user.role === 'creator') {
+      switchView('studio');
+    } else {
+      handleSaveToGeneralCollection(item.id);
+    }
+  });
+
+  getEl('railPrevBtn').addEventListener('click', () => {
+    getEl('topRatedRail').scrollBy({ left: -420, behavior: 'smooth' });
+  });
+  getEl('railNextBtn').addEventListener('click', () => {
+    getEl('topRatedRail').scrollBy({ left: 420, behavior: 'smooth' });
+  });
+
+  getEl('openLoginBtn').addEventListener('click', () => openAuthModal('login'));
+  getEl('openRegisterBtn').addEventListener('click', () => openAuthModal('register'));
+  getEl('mobileLoginBtn').addEventListener('click', () => openAuthModal('login'));
+  getEl('mobileRegisterBtn').addEventListener('click', () => openAuthModal('register'));
+  getEl('closeAuthModalBtn').addEventListener('click', closeAuthModal);
+  getEl('tabLoginBtn').addEventListener('click', () => setAuthMode('login'));
+  getEl('tabRegisterBtn').addEventListener('click', () => setAuthMode('register'));
+
+  getEl('loginForm').addEventListener('submit', handleLoginSubmit);
+  getEl('registerForm').addEventListener('submit', handleRegisterSubmit);
+  getEl('logoutBtn').addEventListener('click', handleLogout);
+  getEl('mobileLogoutBtn').addEventListener('click', handleLogout);
+
+  getEl('filterForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    loadCatalog();
+  });
+  getEl('sortCatalogSelect').addEventListener('change', loadCatalog);
+  getEl('resetFilterBtn').addEventListener('click', () => {
+    getEl('searchTitleInput').value = '';
+    getEl('filterTypeSelect').value = '';
+    getEl('sortCatalogSelect').value = '';
+    loadCatalog();
+  });
+  getEl('retryCatalogBtn').addEventListener('click', loadCatalog);
+
+  getEl('closeDetailModalBtn').addEventListener('click', closeDetailModal);
+  getEl('detailCollectBtn').addEventListener('click', () => handleSaveToGeneralCollection(state.activeDetailId));
+  getEl('detailAddToFolderBtn').addEventListener('click', handleAddDetailToFolder);
+  getEl('detailLoginPromptBtn').addEventListener('click', () => {
+    closeDetailModal();
+    openAuthModal('login');
+  });
+
+  document.querySelectorAll('#ratingStarPicker [data-star]').forEach((btn) => {
+    btn.addEventListener('click', () => updateStarPickerUi(Number(btn.dataset.star)));
+  });
+  getEl('ratingForm').addEventListener('submit', handleRatingSubmit);
+  getEl('ratingDeleteBtn').addEventListener('click', handleRatingDelete);
+
+  getEl('openNewFolderBtn').addEventListener('click', openFolderModal);
+  getEl('closeFolderModalBtn').addEventListener('click', closeFolderModal);
+  getEl('folderForm').addEventListener('submit', handleCreateFolderSubmit);
+  getEl('deleteActiveFolderBtn').addEventListener('click', handleDeleteActiveFolder);
+  getEl('goToCatalogFromCollection').addEventListener('click', () => switchView('catalog'));
+
+  getEl('studioForm').addEventListener('submit', handleStudioSubmit);
+  getEl('resetStudioFormBtn').addEventListener('click', resetStudioForm);
+  getEl('studioCancelEditBtn').addEventListener('click', resetStudioForm);
+  getEl('retryStudioBtn').addEventListener('click', loadStudioMedia);
+  getEl('closeToastBtn').addEventListener('click', hideToast);
+
+  getEl('studioCover').addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      getEl('coverPreviewWrap').classList.add('hidden');
+      return;
+    }
+    getEl('coverPreviewImg').src = URL.createObjectURL(file);
+    getEl('coverPreviewWrap').classList.remove('hidden');
+  });
+
+  getEl('vibeSearchForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    vibeState.search = getEl('vibeSearchInput').value.trim();
+    loadVibeGrid({ reset: true });
+  });
+
+  document.querySelectorAll('[data-vibe-genre]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      vibeState.genre = btn.dataset.vibeGenre;
+      document.querySelectorAll('[data-vibe-genre]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.vibeGenre === vibeState.genre);
+      });
+      renderVibeGrid();
+    });
+  });
+
+  getEl('vibeLoadMoreBtn').addEventListener('click', () => loadVibeGrid({ reset: false }));
+  getEl('retryVibeBtn').addEventListener('click', () => loadVibeGrid({ reset: true }));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeAuthModal();
+      closeDetailModal();
+      closeFolderModal();
+    }
+  });
 }
 
 async function init() {

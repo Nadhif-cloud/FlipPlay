@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FlipPlay Digital Hub</title>
+  <title>FlipPlay Cinema Hub</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="./styles.css">
 </head>
@@ -15,37 +15,37 @@
   <header class="floating-nav-wrap">
     <div class="floating-nav">
       <a href="#top" id="brandLink" class="flex items-center gap-3 min-h-[44px] pr-2">
-        <img src="./assets/flipplay-mark.svg" alt="Logo FlipPlay" class="h-9 w-auto shrink-0">
-        <div class="flex flex-col leading-none">
-          <span class="text-lg font-extrabold tracking-tight text-[#F4F5F7]">FlipPlay</span>
-          <span class="text-[11px] font-medium text-[#9CA3AF] mt-0.5">Anime &amp; Manga Hub</span>
+        <img src="./assets/flipplay-mark.svg" alt="Logo FlipPlay" class="h-8 w-auto shrink-0">
+        <div class="flex items-baseline gap-1.5 leading-none">
+          <span class="font-display text-xl font-extrabold tracking-tight text-[#F5F7FA]">FLIP</span>
+          <span class="font-editorial text-2xl text-[#1CD760]">Play</span>
         </div>
       </a>
 
-      <!-- Navigasi Desktop -->
-      <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-2">
-        <button type="button" data-view="catalog" class="nav-pill is-active">Katalog</button>
+      <!-- Navigasi Desktop sesuai Role -->
+      <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-1.5">
+        <button type="button" data-view="catalog" class="nav-pill is-active">Beranda</button>
         <button type="button" data-view="vibe" class="nav-pill">The Vibe Grid</button>
-        <button type="button" data-view="collection" id="navCollectionBtn" class="nav-pill hidden">Koleksi Saya</button>
+        <button type="button" data-view="collection" id="navCollectionBtn" class="nav-pill hidden">Koleksi &amp; Folder</button>
         <button type="button" data-view="studio" id="navStudioBtn" class="nav-pill hidden">Creator Studio</button>
       </nav>
 
       <!-- Aksi Akun Desktop -->
-      <div class="hidden md:flex items-center gap-3">
+      <div class="hidden md:flex items-center gap-2.5">
         <div id="guestActions" class="flex items-center gap-2">
           <button type="button" id="openLoginBtn" class="btn-secondary">Masuk</button>
           <button type="button" id="openRegisterBtn" class="btn-primary">Daftar</button>
         </div>
         <div id="userActions" class="hidden items-center gap-3">
           <div class="text-right leading-tight">
-            <div id="userNameLabel" class="text-sm font-semibold text-[#F4F5F7]"></div>
-            <div id="userRoleLabel" class="text-xs font-medium text-[#9CA3AF]"></div>
+            <div id="userNameLabel" class="text-sm font-bold text-[#F5F7FA]"></div>
+            <div id="userRoleLabel" class="font-meta text-[11px] text-[#1CD760]"></div>
           </div>
           <button type="button" id="logoutBtn" class="btn-secondary">Keluar</button>
         </div>
       </div>
 
-      <!-- Tombol Menu Mobile berlabel jelas -->
+      <!-- Tombol Menu Mobile berlabel -->
       <button
         type="button"
         id="mobileMenuBtn"
@@ -60,9 +60,9 @@
     <!-- Drawer Navigasi Mobile -->
     <div id="mobileDrawer" class="hidden md:hidden mobile-drawer space-y-3">
       <div class="flex flex-col gap-2">
-        <button type="button" data-view="catalog" class="nav-pill justify-start is-active">Katalog</button>
+        <button type="button" data-view="catalog" class="nav-pill justify-start is-active">Beranda</button>
         <button type="button" data-view="vibe" class="nav-pill justify-start">The Vibe Grid</button>
-        <button type="button" data-view="collection" id="mobileCollectionBtn" class="nav-pill justify-start hidden">Koleksi Saya</button>
+        <button type="button" data-view="collection" id="mobileCollectionBtn" class="nav-pill justify-start hidden">Koleksi &amp; Folder</button>
         <button type="button" data-view="studio" id="mobileStudioBtn" class="nav-pill justify-start hidden">Creator Studio</button>
       </div>
       <div class="border-t border-white/10 pt-3">
@@ -72,8 +72,8 @@
         </div>
         <div id="mobileUserActions" class="hidden flex items-center justify-between gap-3">
           <div>
-            <div id="mobileUserName" class="text-sm font-semibold text-[#F4F5F7]"></div>
-            <div id="mobileUserRole" class="text-xs text-[#9CA3AF]"></div>
+            <div id="mobileUserName" class="text-sm font-bold text-[#F5F7FA]"></div>
+            <div id="mobileUserRole" class="font-meta text-xs text-[#1CD760]"></div>
           </div>
           <button type="button" id="mobileLogoutBtn" class="btn-secondary">Keluar</button>
         </div>
@@ -81,84 +81,142 @@
     </div>
   </header>
 
-  <main id="top" class="max-w-[1180px] mx-auto px-4 sm:px-6 pt-8 pb-16 space-y-8">
-    <!-- Banner Notifikasi Global -->
-    <div id="globalToast" role="status" aria-live="polite" class="hidden surface-panel p-4 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <span id="toastBadge" class="line-badge">Info</span>
-        <p id="toastMessage" class="text-sm text-[#F4F5F7]"></p>
-      </div>
-      <button type="button" id="closeToastBtn" class="btn-secondary min-h-[36px] px-3 text-xs">Tutup</button>
+  <!-- Toast Notifikasi Global -->
+  <div id="globalToast" role="status" aria-live="polite" class="hidden fixed bottom-5 right-5 z-50 max-w-md surface-panel p-4 shadow-2xl border-white/20 flex items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <span id="toastBadge" class="line-badge">Info</span>
+      <p id="toastMessage" class="text-sm text-[#F5F7FA]"></p>
     </div>
+    <button type="button" id="closeToastBtn" class="btn-secondary min-h-[36px] px-3 text-xs">Tutup</button>
+  </div>
 
-    <!-- Section 1: Katalog Media (Public Route) -->
-    <section id="viewCatalog" class="space-y-6">
-      <div class="surface-panel p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-        <div class="space-y-2 max-w-2xl">
-          <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#F4F5F7]">
-            Katalog Anime, Manga, dan Movie FlipPlay
-          </h1>
-          <p class="text-sm sm:text-base text-[#9CA3AF]">
-            Jelajahi daftar media yang terhubung langsung ke REST API Laravel, simpan ke koleksi pribadi setelah login, atau kelola karya melalui Creator Studio.
-          </p>
-        </div>
-        <div class="text-sm text-[#9CA3AF] shrink-0">
-          Total media terdaftar: <strong id="catalogCountText" class="text-[#F4F5F7]">Memuat...</strong>
+  <main id="top" class="pb-20">
+    <!-- SECTION 1: BERANDA KATALOG (PUBLIC ROUTE) -->
+    <section id="viewCatalog">
+      <!-- Spotlight Cinema Banner ala Streaming Hub -->
+      <div class="hero-stage">
+        <img id="heroBackdropImg" src="" alt="" class="hero-backdrop hidden">
+        <div class="hero-scrim" aria-hidden="true"></div>
+
+        <div class="relative z-10 max-w-[1260px] w-full mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="heroTypeTag" class="line-badge">Anime</span>
+              <span id="heroRatingTag" class="rating-chip font-meta">&#9733; -</span>
+              <span id="heroMetaTag" class="font-meta text-xs text-[#9AA4B2]"></span>
+            </div>
+
+            <h1 id="heroTitle" class="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-[#F5F7FA] leading-[1.08]">
+              Temukan <span class="font-editorial font-normal text-[#1CD760]">Cerita Terbaik</span> di FlipPlay
+            </h1>
+
+            <p id="heroSynopsis" class="text-sm sm:text-base text-[#D1D5DB] max-w-xl clamp-2">
+              Memuat pilihan unggulan dari katalog REST API FlipPlay...
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button type="button" id="heroDetailBtn" class="btn-primary">
+                Lihat Detail &amp; Rating
+              </button>
+              <button type="button" id="heroQuickActionBtn" class="btn-secondary">
+                Simpan ke Koleksi
+              </button>
+            </div>
+          </div>
+
+          <!-- Navigasi Slide Spotlight -->
+          <div class="lg:col-span-5 flex flex-col lg:items-end gap-3">
+            <div id="heroThumbStrip" class="flex items-center gap-2 overflow-x-auto max-w-full pb-1"></div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="heroPrevBtn" aria-label="Spotlight sebelumnya" class="btn-secondary min-w-[44px] px-3">&larr;</button>
+              <button type="button" id="heroNextBtn" aria-label="Spotlight berikutnya" class="btn-secondary min-w-[44px] px-3">&rarr;</button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <!-- Bar Pencarian dan Filter -->
-      <form id="filterForm" class="surface-panel p-4 flex flex-col sm:flex-row gap-3">
-        <div class="flex-1">
-          <label for="searchTitleInput" class="sr-only">Cari judul media</label>
-          <input
-            id="searchTitleInput"
-            type="text"
-            placeholder="Cari judul media, misalnya Frieren..."
-            class="input-field"
-          >
+      <div class="max-w-[1260px] mx-auto px-4 sm:px-6 space-y-12 pt-6">
+        <!-- Rail Horizontal: Top Rating FlipPlay -->
+        <div class="space-y-4">
+          <div class="flex items-end justify-between gap-4">
+            <div>
+              <h2 class="font-display text-xl sm:text-2xl font-extrabold text-[#F5F7FA]">
+                Pilihan <span class="font-editorial font-normal text-2xl sm:text-3xl text-[#1CD760]">Rating Tertinggi</span>
+              </h2>
+              <p class="text-xs sm:text-sm text-[#9AA4B2]">Peringkat dihitung langsung dari ulasan bintang pengguna di SQLite.</p>
+            </div>
+            <div class="hidden sm:flex items-center gap-2">
+              <button type="button" id="railPrevBtn" aria-label="Geser rail ke kiri" class="btn-secondary min-w-[44px] px-3">&larr;</button>
+              <button type="button" id="railNextBtn" aria-label="Geser rail ke kanan" class="btn-secondary min-w-[44px] px-3">&rarr;</button>
+            </div>
+          </div>
+
+          <div id="topRatedRail" class="cinema-rail"></div>
         </div>
-        <div class="sm:w-44">
-          <label for="filterTypeSelect" class="sr-only">Filter jenis media</label>
-          <select id="filterTypeSelect" class="input-field">
-            <option value="">Semua Jenis</option>
-            <option value="Anime">Anime</option>
-            <option value="Manga">Manga</option>
-            <option value="Movie">Movie</option>
-          </select>
+
+        <!-- Bar Pencarian, Filter Jenis, dan Urutan Katalog -->
+        <div class="space-y-5">
+          <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <div>
+              <h2 class="font-display text-xl sm:text-2xl font-extrabold text-[#F5F7FA]">
+                Jelajah <span class="font-editorial font-normal text-2xl sm:text-3xl text-[#1CD760]">Semua Katalog</span>
+              </h2>
+              <p class="text-xs sm:text-sm text-[#9AA4B2]">
+                Menampilkan <strong id="catalogCountText" class="text-[#F5F7FA] font-meta">0</strong> judul dari server API.
+              </p>
+            </div>
+
+            <form id="filterForm" class="flex flex-col sm:flex-row gap-2.5 w-full md:w-auto">
+              <label for="searchTitleInput" class="sr-only">Cari judul media</label>
+              <input id="searchTitleInput" type="text" placeholder="Cari judul anime, manga..." class="input-field sm:w-64">
+              <label for="filterTypeSelect" class="sr-only">Filter jenis</label>
+              <select id="filterTypeSelect" class="input-field sm:w-36">
+                <option value="">Semua Jenis</option>
+                <option value="Anime">Anime</option>
+                <option value="Manga">Manga</option>
+                <option value="Movie">Movie</option>
+              </select>
+              <label for="sortCatalogSelect" class="sr-only">Urutkan katalog</label>
+              <select id="sortCatalogSelect" class="input-field sm:w-40">
+                <option value="">Urutan Bawaan</option>
+                <option value="rating">Rating Tertinggi</option>
+                <option value="latest">Rilis Terbaru</option>
+              </select>
+              <button type="submit" class="btn-primary shrink-0">Cari</button>
+              <button type="button" id="resetFilterBtn" class="btn-secondary shrink-0">Reset</button>
+            </form>
+          </div>
+
+          <!-- State Katalog -->
+          <div id="catalogLoading" class="hidden surface-panel p-8 flex items-center justify-center gap-3 text-sm text-[#9AA4B2]">
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Memuat katalog FlipPlay dari server...</span>
+          </div>
+
+          <div id="catalogError" class="hidden surface-panel p-6 border-red-500/40 space-y-3">
+            <p id="catalogErrorText" class="text-sm text-[#FECACA]"></p>
+            <button type="button" id="retryCatalogBtn" class="btn-secondary">Coba Muat Ulang</button>
+          </div>
+
+          <div id="catalogEmpty" class="hidden surface-panel p-8 text-center space-y-2">
+            <p class="text-base font-bold text-[#F5F7FA]">Tidak ada judul yang sesuai pencarian.</p>
+            <p class="text-sm text-[#9AA4B2]">Ubah kata kunci atau klik Reset untuk melihat seluruh katalog.</p>
+          </div>
+
+          <div id="catalogGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5"></div>
         </div>
-        <button type="submit" id="filterSubmitBtn" class="btn-primary">Cari Media</button>
-        <button type="button" id="resetFilterBtn" class="btn-secondary">Reset</button>
-      </form>
-
-      <!-- State Katalog: Loading, Error, Empty, Grid -->
-      <div id="catalogLoading" class="hidden surface-panel p-8 flex items-center justify-center gap-3 text-sm text-[#9CA3AF]">
-        <span class="spinner" aria-hidden="true"></span>
-        <span>Memuat katalog media dari server...</span>
       </div>
-
-      <div id="catalogError" class="hidden surface-panel p-6 border-red-500/40 space-y-3">
-        <p id="catalogErrorText" class="text-sm text-[#FECACA]"></p>
-        <button type="button" id="retryCatalogBtn" class="btn-secondary">Coba Muat Ulang</button>
-      </div>
-
-      <div id="catalogEmpty" class="hidden surface-panel p-8 text-center space-y-2">
-        <p class="text-base font-semibold text-[#F4F5F7]">Tidak ada media yang cocok dengan pencarian.</p>
-        <p class="text-sm text-[#9CA3AF]">Ubah kata kunci atau klik Reset untuk melihat seluruh katalog.</p>
-      </div>
-
-      <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
 
-    <!-- Section 1B: The Vibe Grid (Kitsu Public Anime API dari Modul 2) -->
-    <section id="viewVibe" class="hidden space-y-6">
+    <!-- SECTION 2: THE VIBE GRID (KITSU PUBLIC API - MODUL 2) -->
+    <section id="viewVibe" class="hidden max-w-[1260px] mx-auto px-4 sm:px-6 pt-28 space-y-6">
       <div class="surface-panel p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div class="space-y-2 max-w-2xl">
-          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F4F5F7]">
-            The Vibe Grid (Kitsu Live API)
+          <h2 class="font-display text-2xl sm:text-4xl font-extrabold text-[#F5F7FA]">
+            The Vibe <span class="font-editorial font-normal text-[#1CD760]">Grid</span>
           </h2>
-          <p class="text-sm text-[#9CA3AF]">
-            Jelajahi ribuan anime populer langsung dari Kitsu API berdasarkan suasana genre, lengkap dengan pencarian dan muat halaman berikutnya.
+          <p class="text-sm text-[#9AA4B2]">
+            Jelajahi ribuan anime populer langsung dari Kitsu API berdasarkan suasana genre, lengkap dengan pencarian dan pagination.
           </p>
         </div>
         <form id="vibeSearchForm" class="flex gap-2 w-full lg:w-96">
@@ -178,9 +236,9 @@
         <button type="button" data-vibe-genre="Romance" class="nav-pill">Romance</button>
       </div>
 
-      <div id="vibeLoading" class="hidden surface-panel p-8 flex items-center justify-center gap-3 text-sm text-[#9CA3AF]">
+      <div id="vibeLoading" class="hidden surface-panel p-8 flex items-center justify-center gap-3 text-sm text-[#9AA4B2]">
         <span class="spinner" aria-hidden="true"></span>
-        <span>Memuat anime dari Kitsu API...</span>
+        <span>Memuat daftar anime dari Kitsu API...</span>
       </div>
 
       <div id="vibeError" class="hidden surface-panel p-6 border-red-500/40 space-y-3">
@@ -188,30 +246,46 @@
         <button type="button" id="retryVibeBtn" class="btn-secondary">Coba Lagi</button>
       </div>
 
-      <div id="vibeEmpty" class="hidden surface-panel p-8 text-center text-sm text-[#9CA3AF]">
+      <div id="vibeEmpty" class="hidden surface-panel p-8 text-center text-sm text-[#9AA4B2]">
         Tidak ada anime yang cocok dengan filter genre saat ini.
       </div>
 
-      <div id="vibeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+      <div id="vibeGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5"></div>
 
       <div class="flex justify-center">
         <button type="button" id="vibeLoadMoreBtn" class="hidden btn-secondary">Muat Lebih Banyak</button>
       </div>
     </section>
 
-    <!-- Section 2: Koleksi Saya (Protected Route - User & Creator) -->
-    <section id="viewCollection" class="hidden space-y-6">
-      <div class="surface-panel p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-2xl font-bold text-[#F4F5F7]">Koleksi Pribadi Saya</h2>
-          <p class="text-sm text-[#9CA3AF]">Daftar media yang Anda simpan melalui akun terautentikasi JWT.</p>
+    <!-- SECTION 3: KOLEKSI & FOLDER PRIBADI (KHUSUS ROLE USER) -->
+    <section id="viewCollection" class="hidden max-w-[1260px] mx-auto px-4 sm:px-6 pt-28 space-y-6">
+      <div class="surface-panel p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-[#F5F7FA]">
+            Koleksi &amp; <span class="font-editorial font-normal text-[#1CD760]">Folder Pribadi</span>
+          </h2>
+          <p class="text-sm text-[#9AA4B2]">
+            Kelompokkan anime, manga, dan movie favorit Anda ke dalam folder kustom. Fitur ini khusus akun role <span class="font-meta text-[#1CD760]">user</span>.
+          </p>
         </div>
-        <button type="button" id="refreshCollectionBtn" class="btn-secondary">Muat Ulang Koleksi</button>
+        <button type="button" id="openNewFolderBtn" class="btn-primary shrink-0">+ Buat Folder Baru</button>
       </div>
 
-      <div id="collectionLoading" class="hidden surface-panel p-8 flex items-center justify-center gap-3 text-sm text-[#9CA3AF]">
+      <!-- Bar Tab Folder -->
+      <div class="flex flex-wrap items-center gap-2.5" id="folderTabsBar"></div>
+
+      <!-- Info Folder Aktif + Tombol Hapus Folder -->
+      <div id="activeFolderHeader" class="hidden surface-panel p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h3 id="activeFolderTitle" class="text-base font-bold text-[#F5F7FA]"></h3>
+          <p id="activeFolderDesc" class="text-xs text-[#9AA4B2]"></p>
+        </div>
+        <button type="button" id="deleteActiveFolderBtn" class="btn-danger">Hapus Folder Ini</button>
+      </div>
+
+      <div id="collectionLoading" class="hidden surface-panel p-8 flex items-center justify-center gap-3 text-sm text-[#9AA4B2]">
         <span class="spinner" aria-hidden="true"></span>
-        <span>Memuat koleksi pribadi...</span>
+        <span>Memuat folder dan koleksi pribadi Anda...</span>
       </div>
 
       <div id="collectionError" class="hidden surface-panel p-6 border-red-500/40 space-y-3">
@@ -219,45 +293,58 @@
       </div>
 
       <div id="collectionEmpty" class="hidden surface-panel p-8 text-center space-y-3">
-        <p class="text-base font-semibold text-[#F4F5F7]">Koleksi pribadi Anda masih kosong.</p>
-        <p class="text-sm text-[#9CA3AF]">Buka tab Katalog, pilih salah satu media, lalu klik Simpan ke Koleksi.</p>
-        <button type="button" id="goToCatalogFromCollection" class="btn-primary">Lihat Katalog</button>
+        <p class="text-base font-bold text-[#F5F7FA]">Belum ada media di tampilan ini.</p>
+        <p class="text-sm text-[#9AA4B2]">Buka Beranda, pilih poster media, lalu simpan ke koleksi atau folder Anda.</p>
+        <button type="button" id="goToCatalogFromCollection" class="btn-primary">Jelajah Katalog</button>
       </div>
 
-      <div id="collectionGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+      <div id="collectionGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5"></div>
     </section>
 
-    <!-- Section 3: Creator Studio (Role-based UI: Hanya tampil jika role === 'creator') -->
-    <section id="viewStudio" class="hidden space-y-6">
-      <div class="surface-panel p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 class="text-2xl font-bold text-[#F4F5F7]">Creator Studio</h2>
-          <p class="text-sm text-[#9CA3AF]">Kelola karya konten media Anda dan unggah gambar cover langsung ke server.</p>
+    <!-- SECTION 4: CREATOR STUDIO (KHUSUS ROLE CREATOR) -->
+    <section id="viewStudio" class="hidden max-w-[1260px] mx-auto px-4 sm:px-6 pt-28 space-y-6">
+      <div class="surface-panel p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-1">
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-[#F5F7FA]">
+            Creator <span class="font-editorial font-normal text-[#1CD760]">Studio</span>
+          </h2>
+          <p class="text-sm text-[#9AA4B2]">
+            Kelola karya Anda, unggah gambar cover lewat <span class="font-meta">FormData</span>, dan pantau rating dari penonton. Khusus role <span class="font-meta text-[#1CD760]">creator</span>.
+          </p>
         </div>
-        <button type="button" id="resetStudioFormBtn" class="btn-secondary">Buat Konten Baru</button>
+        <div class="flex flex-wrap gap-3">
+          <div class="px-4 py-2.5 rounded-xl bg-[#0F1318] border border-white/10">
+            <div class="text-xs text-[#9AA4B2]">Karya Anda</div>
+            <div id="studioStatCount" class="font-meta text-lg font-bold text-[#F5F7FA]">0</div>
+          </div>
+          <div class="px-4 py-2.5 rounded-xl bg-[#0F1318] border border-white/10">
+            <div class="text-xs text-[#9AA4B2]">Rata-rata Rating</div>
+            <div id="studioStatRating" class="font-meta text-lg font-bold text-[#F5B700]">-</div>
+          </div>
+          <button type="button" id="resetStudioFormBtn" class="btn-secondary">Reset Form</button>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- Form Tambah / Edit Karya + Upload File Cover via FormData -->
+        <!-- Form Tambah / Edit Karya + Upload Cover -->
         <form id="studioForm" class="lg:col-span-5 surface-panel p-6 space-y-4" novalidate>
           <div class="flex items-center justify-between">
-            <h3 id="studioFormHeading" class="text-lg font-bold text-[#F4F5F7]">Tambah Konten Baru</h3>
+            <h3 id="studioFormHeading" class="font-display text-lg font-bold text-[#F5F7FA]">Tambah Konten Baru</h3>
             <span id="studioEditBadge" class="hidden line-badge">Mode Edit</span>
           </div>
 
           <input type="hidden" id="studioMediaId" value="">
-
           <div id="studioFormError" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-sm text-[#FECACA]"></div>
 
-          <div class="space-y-1.5">
-            <label for="studioTitle" class="block text-sm font-medium text-[#F4F5F7]">Judul Media</label>
+          <div class="space-y-1">
+            <label for="studioTitle" class="block text-sm font-medium text-[#F5F7FA]">Judul Media</label>
             <input id="studioTitle" name="title" type="text" placeholder="Contoh: Blue Period" class="input-field" required>
             <p id="error-title" class="text-xs text-[#FCA5A5] min-h-[16px]"></p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="space-y-1.5">
-              <label for="studioType" class="block text-sm font-medium text-[#F4F5F7]">Jenis</label>
+            <div class="space-y-1">
+              <label for="studioType" class="block text-sm font-medium text-[#F5F7FA]">Jenis</label>
               <select id="studioType" name="type" class="input-field" required>
                 <option value="Anime">Anime</option>
                 <option value="Manga">Manga</option>
@@ -265,8 +352,8 @@
               </select>
               <p id="error-type" class="text-xs text-[#FCA5A5] min-h-[16px]"></p>
             </div>
-            <div class="space-y-1.5">
-              <label for="studioStatus" class="block text-sm font-medium text-[#F4F5F7]">Status</label>
+            <div class="space-y-1">
+              <label for="studioStatus" class="block text-sm font-medium text-[#F5F7FA]">Status</label>
               <select id="studioStatus" name="status" class="input-field" required>
                 <option value="Ongoing">Ongoing</option>
                 <option value="Completed">Completed</option>
@@ -277,45 +364,45 @@
             </div>
           </div>
 
-          <div class="space-y-1.5">
-            <label for="studioGenre" class="block text-sm font-medium text-[#F4F5F7]">Genre</label>
+          <div class="space-y-1">
+            <label for="studioGenre" class="block text-sm font-medium text-[#F5F7FA]">Genre</label>
             <input id="studioGenre" name="genre" type="text" placeholder="Drama, Slice of Life" class="input-field" required>
             <p id="error-genre" class="text-xs text-[#FCA5A5] min-h-[16px]"></p>
           </div>
 
-          <div class="space-y-1.5">
-            <label for="studioCreator" class="block text-sm font-medium text-[#F4F5F7]">Nama Kreator / Studio</label>
+          <div class="space-y-1">
+            <label for="studioCreator" class="block text-sm font-medium text-[#F5F7FA]">Nama Kreator / Studio</label>
             <input id="studioCreator" name="creator" type="text" placeholder="Tsubasa Yamaguchi" class="input-field" required>
             <p id="error-creator" class="text-xs text-[#FCA5A5] min-h-[16px]"></p>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="space-y-1.5">
-              <label for="studioUnits" class="block text-sm font-medium text-[#F4F5F7]">Episode / Volume / Menit</label>
+            <div class="space-y-1">
+              <label for="studioUnits" class="block text-sm font-medium text-[#F5F7FA]">Episode / Vol / Menit</label>
               <input id="studioUnits" name="total_units" type="number" min="1" placeholder="12" class="input-field" required>
               <p id="error-total_units" class="text-xs text-[#FCA5A5] min-h-[16px]"></p>
             </div>
-            <div class="space-y-1.5">
-              <label for="studioYear" class="block text-sm font-medium text-[#F4F5F7]">Tahun Rilis</label>
+            <div class="space-y-1">
+              <label for="studioYear" class="block text-sm font-medium text-[#F5F7FA]">Tahun Rilis</label>
               <input id="studioYear" name="release_year" type="number" min="1900" max="2100" placeholder="2024" class="input-field">
               <p id="error-release_year" class="text-xs text-[#FCA5A5] min-h-[16px]"></p>
             </div>
           </div>
 
-          <div class="space-y-1.5">
-            <label for="studioSynopsis" class="block text-sm font-medium text-[#F4F5F7]">Sinopsis</label>
-            <textarea id="studioSynopsis" name="synopsis" rows="3" placeholder="Ringkasan singkat cerita..." class="input-field"></textarea>
+          <div class="space-y-1">
+            <label for="studioSynopsis" class="block text-sm font-medium text-[#F5F7FA]">Sinopsis</label>
+            <textarea id="studioSynopsis" name="synopsis" rows="3" placeholder="Ringkasan cerita..." class="input-field"></textarea>
             <p id="error-synopsis" class="text-xs text-[#FCA5A5] min-h-[16px]"></p>
           </div>
 
           <div class="space-y-2">
-            <label for="studioCover" class="block text-sm font-medium text-[#F4F5F7]">
-              Gambar Cover (JPG, PNG, WEBP, maks 2 MB)
+            <label for="studioCover" class="block text-sm font-medium text-[#F5F7FA]">
+              Unggah Poster Cover (JPG, PNG, WEBP, maks 2 MB)
             </label>
             <input id="studioCover" name="cover" type="file" accept="image/png,image/jpeg,image/webp" class="input-field py-2">
             <p id="error-cover" class="text-xs text-[#FCA5A5] min-h-[16px]"></p>
-            <div id="coverPreviewWrap" class="hidden rounded-xl overflow-hidden border border-white/15 bg-[#101318] p-2">
-              <img id="coverPreviewImg" src="" alt="Preview cover" class="w-full h-44 object-cover rounded-lg">
+            <div id="coverPreviewWrap" class="hidden rounded-xl overflow-hidden border border-white/15 bg-[#0F1318] p-2">
+              <img id="coverPreviewImg" src="" alt="Preview cover" class="w-full h-48 object-cover rounded-lg">
             </div>
           </div>
 
@@ -328,9 +415,9 @@
           </div>
         </form>
 
-        <!-- Daftar Karya Milik Creator -->
+        <!-- Daftar Karya Creator -->
         <div class="lg:col-span-7 space-y-4">
-          <div id="studioLoading" class="hidden surface-panel p-8 flex items-center justify-center gap-3 text-sm text-[#9CA3AF]">
+          <div id="studioLoading" class="hidden surface-panel p-8 flex items-center justify-center gap-3 text-sm text-[#9AA4B2]">
             <span class="spinner" aria-hidden="true"></span>
             <span>Memuat daftar karya Anda...</span>
           </div>
@@ -341,8 +428,8 @@
           </div>
 
           <div id="studioEmpty" class="hidden surface-panel p-8 text-center space-y-2">
-            <p class="text-base font-semibold text-[#F4F5F7]">Anda belum membuat konten di Creator Studio.</p>
-            <p class="text-sm text-[#9CA3AF]">Gunakan formulir di sebelah kiri untuk menambahkan karya pertama Anda.</p>
+            <p class="text-base font-bold text-[#F5F7FA]">Anda belum menerbitkan konten di Creator Studio.</p>
+            <p class="text-sm text-[#9AA4B2]">Tambahkan karya pertama Anda melalui formulir di sebelah kiri.</p>
           </div>
 
           <div id="studioList" class="space-y-4"></div>
@@ -351,28 +438,27 @@
     </section>
   </main>
 
-  <!-- Modal Autentikasi (Login & Register) -->
+  <!-- MODAL 1: AUTENTIKASI (LOGIN & REGISTER) -->
   <div id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle" class="hidden fixed inset-0 z-50 glass-backdrop flex items-center justify-center p-4">
     <div class="surface-panel w-full max-w-md p-6 space-y-5 shadow-2xl">
       <div class="flex items-center justify-between">
-        <h2 id="authModalTitle" class="text-xl font-bold text-[#F4F5F7]">Masuk ke FlipPlay</h2>
+        <h2 id="authModalTitle" class="font-display text-xl font-bold text-[#F5F7FA]">Masuk ke FlipPlay</h2>
         <button type="button" id="closeAuthModalBtn" class="btn-secondary min-h-[38px] px-3 text-sm">Tutup</button>
       </div>
 
-      <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#0B0D10] border border-white/10">
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#0B0E11] border border-white/10">
         <button type="button" id="tabLoginBtn" class="nav-pill is-active rounded-lg">Masuk</button>
         <button type="button" id="tabRegisterBtn" class="nav-pill rounded-lg">Daftar</button>
       </div>
 
-      <!-- Form Login -->
       <form id="loginForm" class="space-y-4">
         <div id="loginErrorBox" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-sm text-[#FECACA]"></div>
-        <div class="space-y-1.5">
-          <label for="loginEmail" class="block text-sm font-medium text-[#F4F5F7]">Email</label>
+        <div class="space-y-1">
+          <label for="loginEmail" class="block text-sm font-medium text-[#F5F7FA]">Email</label>
           <input id="loginEmail" name="email" type="email" placeholder="email@example.com" class="input-field" required>
         </div>
-        <div class="space-y-1.5">
-          <label for="loginPassword" class="block text-sm font-medium text-[#F4F5F7]">Password</label>
+        <div class="space-y-1">
+          <label for="loginPassword" class="block text-sm font-medium text-[#F5F7FA]">Password</label>
           <input id="loginPassword" name="password" type="password" placeholder="Masukkan password" class="input-field" required>
         </div>
         <button type="submit" id="loginSubmitBtn" class="btn-primary w-full">
@@ -381,35 +467,34 @@
         </button>
       </form>
 
-      <!-- Form Register -->
       <form id="registerForm" class="hidden space-y-3">
         <div id="registerErrorBox" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-sm text-[#FECACA]"></div>
         <div class="space-y-1">
-          <label for="regName" class="block text-sm font-medium text-[#F4F5F7]">Nama Lengkap</label>
+          <label for="regName" class="block text-sm font-medium text-[#F5F7FA]">Nama Lengkap</label>
           <input id="regName" name="name" type="text" placeholder="Nama lengkap Anda" class="input-field" required>
           <p id="reg-error-name" class="text-xs text-[#FCA5A5] min-h-[14px]"></p>
         </div>
         <div class="space-y-1">
-          <label for="regUsername" class="block text-sm font-medium text-[#F4F5F7]">Username</label>
+          <label for="regUsername" class="block text-sm font-medium text-[#F5F7FA]">Username</label>
           <input id="regUsername" name="username" type="text" placeholder="username_anda" class="input-field" required>
           <p id="reg-error-username" class="text-xs text-[#FCA5A5] min-h-[14px]"></p>
         </div>
         <div class="space-y-1">
-          <label for="regEmail" class="block text-sm font-medium text-[#F4F5F7]">Email</label>
+          <label for="regEmail" class="block text-sm font-medium text-[#F5F7FA]">Email</label>
           <input id="regEmail" name="email" type="email" placeholder="email@example.com" class="input-field" required>
           <p id="reg-error-email" class="text-xs text-[#FCA5A5] min-h-[14px]"></p>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div class="space-y-1">
-            <label for="regPassword" class="block text-sm font-medium text-[#F4F5F7]">Password</label>
+            <label for="regPassword" class="block text-sm font-medium text-[#F5F7FA]">Password</label>
             <input id="regPassword" name="password" type="password" placeholder="Min. 6 karakter" class="input-field" required>
             <p id="reg-error-password" class="text-xs text-[#FCA5A5] min-h-[14px]"></p>
           </div>
           <div class="space-y-1">
-            <label for="regRole" class="block text-sm font-medium text-[#F4F5F7]">Daftar Sebagai</label>
+            <label for="regRole" class="block text-sm font-medium text-[#F5F7FA]">Daftar Sebagai</label>
             <select id="regRole" name="role" class="input-field">
-              <option value="user">User (Penikmat)</option>
-              <option value="creator">Creator (Pembuat Konten)</option>
+              <option value="user">User (Koleksi &amp; Rating)</option>
+              <option value="creator">Creator (Creator Studio)</option>
             </select>
             <p id="reg-error-role" class="text-xs text-[#FCA5A5] min-h-[14px]"></p>
           </div>
@@ -422,51 +507,139 @@
     </div>
   </div>
 
-  <!-- Modal Detail Media -->
+  <!-- MODAL 2: BUAT FOLDER KOLEKSI BARU (ROLE USER) -->
+  <div id="folderModal" role="dialog" aria-modal="true" aria-labelledby="folderModalTitle" class="hidden fixed inset-0 z-50 glass-backdrop flex items-center justify-center p-4">
+    <form id="folderForm" class="surface-panel w-full max-w-md p-6 space-y-4 shadow-2xl" novalidate>
+      <div class="flex items-center justify-between">
+        <h2 id="folderModalTitle" class="font-display text-xl font-bold text-[#F5F7FA]">Buat Folder Koleksi</h2>
+        <button type="button" id="closeFolderModalBtn" class="btn-secondary min-h-[38px] px-3 text-sm">Tutup</button>
+      </div>
+      <div id="folderFormError" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-sm text-[#FECACA]"></div>
+      <div class="space-y-1">
+        <label for="folderNameInput" class="block text-sm font-medium text-[#F5F7FA]">Nama Folder</label>
+        <input id="folderNameInput" name="name" type="text" placeholder="Contoh: Tonton Akhir Pekan" class="input-field" required>
+        <p id="folder-error-name" class="text-xs text-[#FCA5A5] min-h-[14px]"></p>
+      </div>
+      <div class="space-y-1">
+        <label for="folderDescInput" class="block text-sm font-medium text-[#F5F7FA]">Deskripsi Singkat (Opsional)</label>
+        <input id="folderDescInput" name="description" type="text" placeholder="Catatan isi folder..." class="input-field">
+        <p id="folder-error-description" class="text-xs text-[#FCA5A5] min-h-[14px]"></p>
+      </div>
+      <button type="submit" id="folderSubmitBtn" class="btn-primary w-full">
+        <span id="folderSpinner" class="hidden spinner" aria-hidden="true"></span>
+        <span id="folderSubmitText">Simpan Folder</span>
+      </button>
+    </form>
+  </div>
+
+  <!-- MODAL 3: DETAIL MEDIA, FOLDER KOLEKSI, & RATING BINTANG -->
   <div id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle" class="hidden fixed inset-0 z-50 glass-backdrop flex items-center justify-center p-4">
-    <div class="surface-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl">
+    <div class="surface-panel w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 space-y-5 shadow-2xl">
       <div class="flex items-start justify-between gap-4">
-        <div class="space-y-1">
-          <span id="detailTypeBadge" class="line-badge"></span>
-          <h2 id="detailTitle" class="text-2xl font-bold text-[#F4F5F7]"></h2>
-          <p id="detailMeta" class="text-sm text-[#9CA3AF]"></p>
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="detailTypeBadge" class="line-badge"></span>
+            <span id="detailAvgRatingBadge" class="rating-chip font-meta">&#9733; -</span>
+          </div>
+          <h2 id="detailTitle" class="font-display text-2xl sm:text-3xl font-extrabold text-[#F5F7FA]"></h2>
+          <p id="detailMeta" class="text-sm text-[#9AA4B2]"></p>
         </div>
         <button type="button" id="closeDetailModalBtn" class="btn-secondary min-h-[38px] px-3 text-sm shrink-0">Tutup</button>
       </div>
 
-      <div id="detailLoading" class="hidden py-6 flex items-center justify-center gap-3 text-sm text-[#9CA3AF]">
+      <div id="detailLoading" class="hidden py-8 flex items-center justify-center gap-3 text-sm text-[#9AA4B2]">
         <span class="spinner" aria-hidden="true"></span>
-        <span>Memuat detail media...</span>
+        <span>Memuat detail dan ulasan...</span>
       </div>
 
-      <div id="detailBody" class="space-y-4">
-        <div id="detailCoverWrap" class="hidden rounded-xl overflow-hidden border border-white/15 bg-[#0B0D10]">
-          <img id="detailCoverImg" src="" alt="Cover media" class="w-full max-h-80 object-cover">
+      <div id="detailBody" class="space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-5">
+          <div id="detailCoverWrap" class="hidden sm:col-span-4 rounded-xl overflow-hidden border border-white/15 bg-[#0B0E11]">
+            <img id="detailCoverImg" src="" alt="Poster media" class="w-full aspect-[2/3] object-cover">
+          </div>
+          <div class="sm:col-span-8 space-y-4">
+            <p id="detailSynopsis" class="text-sm text-[#D1D5DB] leading-relaxed"></p>
+            <div class="grid grid-cols-3 gap-2.5 text-sm">
+              <div class="p-3 rounded-xl bg-[#0F1318] border border-white/10">
+                <div class="text-xs text-[#9AA4B2]">Format</div>
+                <div id="detailFormat" class="font-meta font-semibold text-[#F5F7FA] mt-0.5"></div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#0F1318] border border-white/10">
+                <div class="text-xs text-[#9AA4B2]">Status</div>
+                <div id="detailStatus" class="font-semibold text-[#F5F7FA] mt-0.5"></div>
+              </div>
+              <div class="p-3 rounded-xl bg-[#0F1318] border border-white/10">
+                <div class="text-xs text-[#9AA4B2]">Kolektor</div>
+                <div id="detailCollectors" class="font-meta font-semibold text-[#F5F7FA] mt-0.5"></div>
+              </div>
+            </div>
+
+            <!-- Panel Aksi User (Koleksi & Pilih Folder) -->
+            <div id="detailUserControls" class="hidden space-y-3 pt-1">
+              <div id="detailActionError" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-sm text-[#FECACA]"></div>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="detailCollectBtn" class="btn-primary">
+                  <span id="detailCollectSpinner" class="hidden spinner" aria-hidden="true"></span>
+                  <span id="detailCollectText">+ Simpan ke Koleksi</span>
+                </button>
+                <a id="detailOpenCoverLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden btn-secondary">Buka Poster</a>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <label for="detailFolderSelect" class="sr-only">Pilih folder koleksi</label>
+                <select id="detailFolderSelect" class="input-field flex-1">
+                  <option value="">Pilih folder koleksi Anda...</option>
+                </select>
+                <button type="button" id="detailAddToFolderBtn" class="btn-secondary shrink-0">Masukkan ke Folder</button>
+              </div>
+            </div>
+
+            <!-- Panel Info Khusus Creator (Batas Role RBAC Jelas) -->
+            <div id="detailCreatorNotice" class="hidden p-3.5 rounded-xl bg-[#0F1318] border border-white/15 text-xs text-[#9AA4B2] space-y-2">
+              <p>Anda masuk sebagai <strong class="text-[#1CD760]">Creator</strong>. Penilaian bintang dan folder koleksi pribadi dibatasi khusus untuk akun <strong class="text-[#F5F7FA]">User</strong> agar ulasan tetap objektif.</p>
+              <a id="detailCreatorCoverLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden btn-secondary text-xs min-h-[38px]">Buka Poster Asli</a>
+            </div>
+
+            <!-- Panel Info Tamu -->
+            <div id="detailGuestNotice" class="hidden flex flex-wrap items-center gap-3 pt-1">
+              <button type="button" id="detailLoginPromptBtn" class="btn-primary">Masuk sebagai User untuk Simpan &amp; Rating</button>
+              <a id="detailGuestCoverLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden btn-secondary">Buka Poster</a>
+            </div>
+          </div>
         </div>
-        <p id="detailSynopsis" class="text-sm text-[#D1D5DB] leading-relaxed"></p>
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
-          <div class="p-3 rounded-xl bg-[#101318] border border-white/10">
-            <div class="text-xs text-[#9CA3AF]">Format</div>
-            <div id="detailFormat" class="font-semibold text-[#F4F5F7] mt-0.5"></div>
+
+        <!-- Form Rating 1-5 Bintang (Hanya Tampil untuk Role User) -->
+        <form id="ratingForm" class="hidden p-4 rounded-xl bg-[#0F1318] border border-white/10 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-[#F5F7FA]">Beri Rating &amp; Ulasan Anda</h3>
+            <span id="selectedScoreText" class="font-meta text-xs text-[#F5B700]">Pilih 1 - 5 bintang</span>
           </div>
-          <div class="p-3 rounded-xl bg-[#101318] border border-white/10">
-            <div class="text-xs text-[#9CA3AF]">Status</div>
-            <div id="detailStatus" class="font-semibold text-[#F4F5F7] mt-0.5"></div>
+          <div id="ratingStarPicker" class="flex items-center gap-2" role="radiogroup" aria-label="Pilih rating bintang">
+            <button type="button" data-star="1" class="star-btn" aria-label="1 bintang">&#9733;</button>
+            <button type="button" data-star="2" class="star-btn" aria-label="2 bintang">&#9733;</button>
+            <button type="button" data-star="3" class="star-btn" aria-label="3 bintang">&#9733;</button>
+            <button type="button" data-star="4" class="star-btn" aria-label="4 bintang">&#9733;</button>
+            <button type="button" data-star="5" class="star-btn" aria-label="5 bintang">&#9733;</button>
           </div>
-          <div class="p-3 rounded-xl bg-[#101318] border border-white/10">
-            <div class="text-xs text-[#9CA3AF]">Dikoleksi Oleh</div>
-            <div id="detailCollectors" class="font-semibold text-[#F4F5F7] mt-0.5"></div>
+          <div>
+            <label for="ratingReviewInput" class="sr-only">Ulasan singkat</label>
+            <input id="ratingReviewInput" type="text" maxlength="500" placeholder="Tulis ulasan singkat Anda (opsional)..." class="input-field">
           </div>
-        </div>
-        <div id="detailActionError" class="hidden p-3 rounded-xl bg-red-500/15 border border-red-500/40 text-sm text-[#FECACA]"></div>
-        <div class="flex flex-wrap items-center gap-3 pt-2">
-          <button type="button" id="detailCollectBtn" class="btn-primary">
-            <span id="detailCollectSpinner" class="hidden spinner" aria-hidden="true"></span>
-            <span id="detailCollectText">Simpan ke Koleksi</span>
-          </button>
-          <a id="detailOpenCoverLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden btn-secondary">
-            Buka Gambar Asli
-          </a>
+          <div id="ratingFormError" class="hidden text-xs text-[#FCA5A5]"></div>
+          <div class="flex flex-wrap gap-2">
+            <button type="submit" id="ratingSubmitBtn" class="btn-primary">
+              <span id="ratingSpinner" class="hidden spinner" aria-hidden="true"></span>
+              <span id="ratingSubmitText">Kirim Rating</span>
+            </button>
+            <button type="button" id="ratingDeleteBtn" class="hidden btn-danger">Hapus Rating Saya</button>
+          </div>
+        </form>
+
+        <!-- Daftar Ulasan Pengguna -->
+        <div class="space-y-3 border-t border-white/10 pt-4">
+          <h3 class="font-display text-base font-bold text-[#F5F7FA]">
+            Ulasan Penonton (<span id="detailRatingsCount" class="font-meta">0</span>)
+          </h3>
+          <div id="detailRatingsList" class="space-y-2.5"></div>
         </div>
       </div>
     </div>

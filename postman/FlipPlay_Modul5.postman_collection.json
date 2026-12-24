@@ -444,6 +444,90 @@
           }
         }
       ]
+    },
+    {
+      "name": "6. Fitur User: Folder Koleksi & Rating Bintang",
+      "item": [
+        {
+          "name": "6.1 Lihat Folder Koleksi User (200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{user_token}}", "type": "string" }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json" }
+            ],
+            "url": "{{base_url}}/api/folders"
+          }
+        },
+        {
+          "name": "6.2 Buat Folder Koleksi Baru (201)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{user_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Anime Pilihan {{$randomInt}}\",\n  \"description\": \"Folder koleksi uji coba Postman.\"\n}"
+            },
+            "url": "{{base_url}}/api/folders"
+          }
+        },
+        {
+          "name": "6.3 User Memberi Rating 5 Bintang (200)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{user_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"score\": 5,\n  \"review\": \"Cerita dan visualnya sangat rapi.\"\n}"
+            },
+            "url": "{{base_url}}/api/media/1/ratings"
+          }
+        },
+        {
+          "name": "6.4 Creator Ditolak Memberi Rating Sendiri (403)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                { "key": "token", "value": "{{creator_token}}", "type": "string" }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"score\": 5\n}"
+            },
+            "url": "{{base_url}}/api/media/1/ratings"
+          }
+        }
+      ]
     }
   ]
 }

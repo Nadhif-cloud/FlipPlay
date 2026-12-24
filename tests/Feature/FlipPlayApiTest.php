@@ -281,4 +281,83 @@ class FlipPlayApiTest extends TestCase
             ->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5173')
             ->assertHeader('Access-Control-Allow-Credentials', 'true');
     }
+
+    public function test_user_can_manage_collection_folders_and_ratings_while_creator_is_blocked(): void
+    {
+        $creator = $this->createAccount('creator', 'studio@flipplay.test');
+        $user = $this->createAccount('user', 'penonton@flipplay.test');
+
+        $media = Media::create([
+            'user_id' => $creator->id,
+            'title' => 'Vinland Saga',
+            'type' => 'Anime',
+            'genre' => 'Action, Drama',
+            'creator' => 'Makoto Yukimura',
+            'synopsis' => 'Kisah Thorfinn di era Nordik.',
+            'total_units' => 24,
+            'status' => 'Completed',
+            'release_year' => 2019,
+        ]);
+
+        $creatorToken = $this->loginAndGetToken($creator->email);
+        $userToken = $this->loginAndGetToken($user->email);
+
+        // Role creator ditolak 403 saat mencoba membuat folder pribadi atau memberi rating sendiri.
+        $this->withHeader('Authorization', "Bearer {$creatorToken}")
+            ->postJson('/api/folders', ['name' => 'Folder Creator'])
+            ->assertStatus(403);
+
+        $this->resetJwtGuard();
+        $this->withHeader('Authorization', "Bearer {$creatorToken}")
+            ->postJson("/api/media/{$media->id}/ratings", ['score' => 5])
+            ->assertStatus(403);
+
+        // Role user dapat membuat folder, memasukkan media, mencegah duplikat (409), dan menghapusnya.
+        $this->resetJwtGuard();
+        $folderRes = $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->postJson('/api/folders', [
+                'name' => 'Favorit 2026',
+                'description' => 'Tontonan pilihan terbaik.',
+            ])
+            ->assertStatus(201)
+            ->assertJsonPath('data.name', 'Favorit 2026');
+
+        $folderId = $folderRes->json('data.id');
+
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->postJson("/api/folders/{$folderId}/media", ['media_id' => $media->id])
+            ->assertStatus(200)
+            ->assertJsonPath('data.media_count', 1);
+
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->postJson("/api/folders/{$folderId}/media", ['media_id' => $media->id])
+            ->assertStatus(409);
+
+        // Role user dapat memberi rating valid (1-5) dan menolak skor di luar batas (422).
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->postJson("/api/media/{$media->id}/ratings", ['score' => 6])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['score']);
+
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->postJson("/api/media/{$media->id}/ratings", [
+                'score' => 5,
+                'review' => 'Cerita yang sangat berkesan.',
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('summary.average_rating', 5);
+
+        $this->getJson("/api/media/{$media->id}")
+            ->assertStatus(200)
+            ->assertJsonPath('data.average_rating', 5)
+            ->assertJsonPath('data.ratings_count', 1);
+
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->deleteJson("/api/media/{$media->id}/ratings")
+            ->assertStatus(200);
+
+        $this->withHeader('Authorization', "Bearer {$userToken}")
+            ->deleteJson("/api/folders/{$folderId}")
+            ->assertStatus(200);
+    }
 }

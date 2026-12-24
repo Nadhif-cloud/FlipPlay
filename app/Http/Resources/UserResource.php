@@ -1,4 +1,4 @@
-<?php // Mengatur format output JSON data pengguna, role, dan daftar koleksinya agar konsisten.
+<?php // Mengatur format output JSON data pengguna, role, jumlah koleksi, folder, dan karya creator.
 
 namespace App\Http\Resources;
 
@@ -16,6 +16,8 @@ class UserResource extends JsonResource
             'email' => $this->email,
             'role' => $this->role,
             'collection_count' => $this->whenCounted('media'),
+            'folders_count' => $this->whenCounted('collectionFolders'),
+            'ratings_count' => $this->whenCounted('ratings'),
             'created_media_count' => $this->whenCounted('createdMedia'),
             'collection' => MediaResource::collection($this->whenLoaded('media')),
             'created_media' => MediaResource::collection($this->whenLoaded('createdMedia')),

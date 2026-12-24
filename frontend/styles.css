@@ -1,17 +1,17 @@
-/* Gaya utama FlipPlay Modul 6: palet Obsidian & Vermilion dengan navbar mengambang liquid glass */
+/* Gaya utama FlipPlay Cinema Hub: palet Obsidian, Jade Emerald, dan Star Gold dengan navbar mengambang liquid glass */
 :root {
-  --bg-canvas: #0b0d10;
-  --bg-surface: #14171c;
-  --bg-card: #1b1f26;
-  --bg-input: #101318;
-  --text-primary: #f4f5f7;
-  --text-muted: #9ca3af;
-  --accent: #c94314;
-  --accent-hover: #b2390f;
-  --border-subtle: rgba(255, 255, 255, 0.1);
-  --border-strong: rgba(255, 255, 255, 0.22);
-  --ok: #10b981;
-  --warn: #f59e0b;
+  --bg-canvas: #0b0e11;
+  --bg-surface: #14181e;
+  --bg-card: #1a2028;
+  --bg-input: #0f1318;
+  --text-primary: #f5f7fa;
+  --text-muted: #9aa4b2;
+  --accent: #1cd760;
+  --accent-hover: #17bf54;
+  --accent-ink: #07120b;
+  --star-gold: #f5b700;
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.2);
   --danger: #ef4444;
 }
 
@@ -33,41 +33,61 @@ body {
   overflow-x: hidden;
 }
 
-/* Pastikan indikator fokus keyboard selalu terlihat jelas dengan kontras tinggi */
+/* Tipografi campuran: Syne untuk judul tegas, Instrument Serif italic untuk aksen editorial, JetBrains Mono untuk metadata */
+.font-display {
+  font-family: 'Syne', 'Plus Jakarta Sans', sans-serif;
+}
+
+.font-editorial {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+.font-meta {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+/* Indikator fokus keyboard kontras tinggi */
 :focus-visible {
-  outline: 2px solid #ffffff;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-/* Elemen liquid glass 1: navbar mengambang di atas konten */
+/* Elemen liquid glass 1: navbar mengambang di atas hero sinema */
 .floating-nav-wrap {
-  position: sticky;
+  position: fixed;
   top: 14px;
-  z-index: 40;
+  left: 0;
+  right: 0;
+  z-index: 45;
   padding: 0 16px;
+  pointer-events: none;
 }
 
 .floating-nav {
-  max-width: 1180px;
+  pointer-events: auto;
+  max-width: 1260px;
   margin: 0 auto;
-  padding: 10px 18px;
+  padding: 8px 16px;
   border-radius: 999px;
-  background: rgba(20, 23, 28, 0.72);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  background: rgba(15, 19, 24, 0.72);
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.15);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
-/* Elemen liquid glass 2: backdrop dialog saat modal terbuka */
+/* Elemen liquid glass 2: backdrop dialog modal */
 .glass-backdrop {
-  background: rgba(11, 13, 16, 0.72);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(8, 10, 13, 0.78);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 
 .nav-pill {
@@ -77,34 +97,35 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--text-muted);
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+  transition: color 0.18s ease, background-color 0.18s ease;
 }
 
 .nav-pill:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.07);
 }
 
 .nav-pill.is-active {
-  color: #ffffff;
+  color: var(--accent-ink);
   background: var(--accent);
 }
 
 .btn-primary {
   min-height: 44px;
   padding: 0 20px;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--accent);
-  color: #ffffff;
-  font-weight: 600;
+  color: var(--accent-ink);
+  font-weight: 700;
   font-size: 0.92rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -115,17 +136,18 @@ body {
 
 .btn-primary:hover:not(:disabled) {
   background: var(--accent-hover);
+  transform: translateY(-1px);
 }
 
 .btn-primary:disabled {
-  opacity: 0.65;
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
 .btn-secondary {
   min-height: 44px;
   padding: 0 16px;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--bg-card);
   color: var(--text-primary);
   font-weight: 600;
@@ -140,18 +162,19 @@ body {
 }
 
 .btn-secondary:hover:not(:disabled) {
-  background: #252b34;
+  background: #232a35;
+  border-color: rgba(255, 255, 255, 0.34);
 }
 
 .btn-danger {
   min-height: 44px;
   padding: 0 16px;
-  border-radius: 12px;
+  border-radius: 10px;
   background: rgba(239, 68, 68, 0.14);
   color: #fecaca;
   font-weight: 600;
   font-size: 0.88rem;
-  border: 1px solid rgba(239, 68, 68, 0.45);
+  border: 1px solid rgba(239, 68, 68, 0.48);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -161,28 +184,165 @@ body {
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: rgba(239, 68, 68, 0.24);
+  background: rgba(239, 68, 68, 0.25);
 }
 
 .surface-panel {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 18px;
+  border-radius: 16px;
 }
 
-.media-card {
+/* Spotlight Hero gaya sinema streaming dengan scrim gelap agar teks kontras tinggi */
+.hero-stage {
+  position: relative;
+  min-height: 540px;
+  padding-top: 96px;
+  padding-bottom: 44px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: #0b0e11;
+}
+
+.hero-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  opacity: 0.45;
+  transition: opacity 0.35s ease;
+}
+
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #0b0e11 16%, rgba(11, 14, 17, 0.84) 48%, rgba(11, 14, 17, 0.32) 100%),
+    linear-gradient(180deg, rgba(11, 14, 17, 0.55) 0%, rgba(11, 14, 17, 0.15) 45%, #0b0e11 100%);
+}
+
+/* Kartu poster 2:3 khas platform streaming */
+.poster-card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  border-radius: 16px;
+  border-radius: 14px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  transition: transform 0.2s ease, border-color 0.2s ease;
+  transition: transform 0.22s ease, border-color 0.22s ease;
 }
 
-.media-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--border-strong);
+.poster-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(28, 215, 96, 0.5);
+}
+
+.poster-frame {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  width: 100%;
+  background: #10141a;
+  overflow: hidden;
+}
+
+.poster-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.poster-card:hover .poster-frame img {
+  transform: scale(1.04);
+}
+
+.poster-bottom-scrim {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  padding: 28px 10px 10px;
+  background: linear-gradient(180deg, rgba(11, 14, 17, 0) 0%, rgba(11, 14, 17, 0.92) 100%);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+/* Rail scroll horizontal ala iQIYI */
+.cinema-rail {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #27303d transparent;
+}
+
+.cinema-rail > .rail-item {
+  flex: 0 0 190px;
+  scroll-snap-align: start;
+}
+
+.rank-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: rgba(11, 14, 17, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #f5f7fa;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.rating-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(11, 14, 17, 0.86);
+  color: var(--star-gold);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.line-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+}
+
+.star-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+  background: #10141a;
+  border: 1px solid var(--border-strong);
+  color: #6b7280;
+  font-size: 1.2rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.star-btn.is-selected {
+  color: var(--star-gold);
+  border-color: rgba(245, 183, 0, 0.65);
+  background: rgba(245, 183, 0, 0.12);
 }
 
 .input-field {
@@ -197,14 +357,14 @@ body {
 }
 
 .input-field::placeholder {
-  color: #9ca3af;
+  color: #9aa4b2;
 }
 
 .spinner {
   width: 18px;
   height: 18px;
-  border: 2px solid rgba(255, 255, 255, 0.28);
-  border-top-color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: currentColor;
   border-radius: 50%;
   animation: spin 0.75s linear infinite;
 }
@@ -222,20 +382,9 @@ body {
   overflow: hidden;
 }
 
-.line-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 10px;
-  border-radius: 8px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  border: 1px solid var(--border-strong);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-primary);
-}
-
 .mobile-drawer {
-  max-width: 1180px;
+  pointer-events: auto;
+  max-width: 1260px;
   margin: 10px auto 0;
   padding: 14px;
   border-radius: 20px;
@@ -243,9 +392,45 @@ body {
   border: 1px solid var(--border-strong);
 }
 
+.folder-pill {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.folder-pill:hover {
+  border-color: var(--border-strong);
+}
+
+.folder-pill.is-active {
+  border-color: var(--accent);
+  background: rgba(28, 215, 96, 0.14);
+  color: #f5f7fa;
+}
+
 @media (max-width: 767px) {
   .floating-nav {
     border-radius: 20px;
-    padding: 10px 14px;
+    padding: 8px 12px;
+  }
+
+  .hero-stage {
+    min-height: 440px;
+    padding-top: 86px;
+    padding-bottom: 28px;
+  }
+
+  .cinema-rail > .rail-item {
+    flex: 0 0 156px;
   }
 }

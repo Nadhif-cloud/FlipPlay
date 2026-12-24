@@ -1,8 +1,10 @@
-<?php // Mengisi data awal akun creator, akun user, katalog anime/manga/movie bergambar, dan koleksi.
+<?php // Mengisi data awal akun creator, akun user, 15 katalog bergambar, folder koleksi, dan rating awal.
 
 namespace Database\Seeders;
 
+use App\Models\CollectionFolder;
 use App\Models\Media;
+use App\Models\Rating;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -20,7 +22,7 @@ class DatabaseSeeder extends Seeder
             'role' => 'creator',
         ]);
 
-        // Akun user biasa siap dipakai untuk menguji pembatasan role (403 Forbidden di Creator Studio).
+        // Akun user pertama siap dipakai menguji folder koleksi, rating, dan penolakan 403 di Creator Studio.
         $alyaUser = User::create([
             'name' => 'Alya User',
             'username' => 'alyauser',
@@ -36,6 +38,15 @@ class DatabaseSeeder extends Seeder
             'email' => 'rizky@flipplay.test',
             'password' => Hash::make('password123'),
             'role' => 'creator',
+        ]);
+
+        // Akun user kedua agar rata-rata rating katalog terlihat alami dari banyak penilai.
+        $dimasUser = User::create([
+            'name' => 'Dimas Penonton',
+            'username' => 'dimaspenonton',
+            'email' => 'dimas@flipplay.test',
+            'password' => Hash::make('password123'),
+            'role' => 'user',
         ]);
 
         $frieren = Media::create([
@@ -90,7 +101,7 @@ class DatabaseSeeder extends Seeder
             'cover_path' => 'https://cdn.myanimelist.net/images/manga/2/164345l.jpg',
         ]);
 
-        $extraCatalog = [
+        $extraItems = [
             [
                 'user_id' => $nadifCreator->id,
                 'title' => 'Jujutsu Kaisen',
@@ -102,6 +113,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'Completed',
                 'release_year' => 2020,
                 'cover_path' => 'https://cdn.myanimelist.net/images/anime/1171/109222l.jpg',
+                'seed_scores' => [5, 5],
             ],
             [
                 'user_id' => $nadifCreator->id,
@@ -114,6 +126,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'Completed',
                 'release_year' => 2024,
                 'cover_path' => 'https://cdn.myanimelist.net/images/anime/1070/141999l.jpg',
+                'seed_scores' => [5, 4],
             ],
             [
                 'user_id' => $rizkyCreator->id,
@@ -126,6 +139,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'Completed',
                 'release_year' => 2014,
                 'cover_path' => 'https://cdn.myanimelist.net/images/anime/1429/95941l.jpg',
+                'seed_scores' => [5, 4],
             ],
             [
                 'user_id' => $nadifCreator->id,
@@ -138,6 +152,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'Completed',
                 'release_year' => 2019,
                 'cover_path' => 'https://cdn.myanimelist.net/images/anime/1286/99889l.jpg',
+                'seed_scores' => [5, 4],
             ],
             [
                 'user_id' => $rizkyCreator->id,
@@ -150,6 +165,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'Completed',
                 'release_year' => 2018,
                 'cover_path' => 'https://cdn.myanimelist.net/images/anime/1795/95088l.jpg',
+                'seed_scores' => [5, 5],
             ],
             [
                 'user_id' => $rizkyCreator->id,
@@ -162,6 +178,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'Completed',
                 'release_year' => 2011,
                 'cover_path' => 'https://cdn.myanimelist.net/images/anime/1935/127974l.jpg',
+                'seed_scores' => [5, 5],
             ],
             [
                 'user_id' => $nadifCreator->id,
@@ -174,6 +191,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'Completed',
                 'release_year' => 2022,
                 'cover_path' => 'https://cdn.myanimelist.net/images/anime/1814/127393l.jpg',
+                'seed_scores' => [4, 5],
             ],
             [
                 'user_id' => $rizkyCreator->id,
@@ -186,6 +204,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'Completed',
                 'release_year' => 2016,
                 'cover_path' => 'https://cdn.myanimelist.net/images/anime/1122/96481l.jpg',
+                'seed_scores' => [5, 5],
             ],
             [
                 'user_id' => $nadifCreator->id,
@@ -198,6 +217,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'Completed',
                 'release_year' => 2013,
                 'cover_path' => 'https://cdn.myanimelist.net/images/anime/10/47347l.jpg',
+                'seed_scores' => [5, 4],
             ],
             [
                 'user_id' => $rizkyCreator->id,
@@ -210,6 +230,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'Completed',
                 'release_year' => 2019,
                 'cover_path' => 'https://cdn.myanimelist.net/images/anime/1500/103005l.jpg',
+                'seed_scores' => [5, 4],
             ],
             [
                 'user_id' => $nadifCreator->id,
@@ -222,15 +243,53 @@ class DatabaseSeeder extends Seeder
                 'status' => 'Completed',
                 'release_year' => 2011,
                 'cover_path' => 'https://cdn.myanimelist.net/images/anime/1337/99013l.jpg',
+                'seed_scores' => [5, 5],
             ],
         ];
 
-        foreach ($extraCatalog as $item) {
-            Media::create($item);
+        $createdExtra = [];
+        foreach ($extraItems as $item) {
+            $scores = $item['seed_scores'];
+            unset($item['seed_scores']);
+            $media = Media::create($item);
+            $createdExtra[] = $media;
+
+            Rating::create([
+                'user_id' => $alyaUser->id,
+                'media_id' => $media->id,
+                'score' => $scores[0],
+                'review' => 'Cerita kuat dengan visual yang sangat berkesan.',
+            ]);
+            Rating::create([
+                'user_id' => $dimasUser->id,
+                'media_id' => $media->id,
+                'score' => $scores[1],
+                'review' => 'Salah satu tontonan wajib di FlipPlay.',
+            ]);
         }
 
-        $nadifCreator->media()->attach([$frieren->id, $witchHat->id]);
+        // Seed rating untuk 4 judul utama agar seluruh kartu katalog memiliki skor nyata dari database.
+        Rating::create(['user_id' => $alyaUser->id, 'media_id' => $frieren->id, 'score' => 5, 'review' => 'Pengembangan karakter tenang namun menyentuh.']);
+        Rating::create(['user_id' => $dimasUser->id, 'media_id' => $frieren->id, 'score' => 5, 'review' => 'Musik latar dan alur perjalanannya luar biasa.']);
+        Rating::create(['user_id' => $alyaUser->id, 'media_id' => $spyFamily->id, 'score' => 5, 'review' => 'Komedi keluarga yang hangat dan penuh aksi.']);
+        Rating::create(['user_id' => $dimasUser->id, 'media_id' => $witchHat->id, 'score' => 5, 'review' => 'Ilustrasi panel manganya sangat detail.']);
+        Rating::create(['user_id' => $dimasUser->id, 'media_id' => $dungeonMeshi->id, 'score' => 4, 'review' => 'Konsep memasak di dungeon yang kreatif.']);
+
+        // Koleksi umum dan folder koleksi awal milik Alya User.
         $alyaUser->media()->attach([$frieren->id, $spyFamily->id]);
-        $rizkyCreator->media()->attach([$dungeonMeshi->id]);
+
+        $favFolder = CollectionFolder::create([
+            'user_id' => $alyaUser->id,
+            'name' => 'Favorit Sepanjang Masa',
+            'description' => 'Anime dan manga dengan cerita paling berkesan untuk ditonton ulang.',
+        ]);
+        $favFolder->media()->attach([$frieren->id, $createdExtra[0]->id]);
+
+        $watchLaterFolder = CollectionFolder::create([
+            'user_id' => $alyaUser->id,
+            'name' => 'Tonton Akhir Pekan',
+            'description' => 'Daftar antrean santai untuk akhir pekan.',
+        ]);
+        $watchLaterFolder->media()->attach([$spyFamily->id, $createdExtra[1]->id]);
     }
 }

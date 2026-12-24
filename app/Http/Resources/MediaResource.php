@@ -1,4 +1,4 @@
-<?php // Mengatur format output JSON data media, URL publik gambar cover, creator, dan pengoleksinya.
+<?php // Mengatur format output JSON data media, cover URL, rata-rata rating, creator, dan pengoleksinya.
 
 namespace App\Http\Resources;
 
@@ -24,6 +24,9 @@ class MediaResource extends JsonResource
             // Path internal di storage dan URL publik yang bisa langsung dibuka di browser.
             'cover_path' => $this->cover_path,
             'cover_url' => $this->cover_url,
+            'average_rating' => $this->ratings_avg_score !== null ? round((float) $this->ratings_avg_score, 1) : null,
+            'ratings_count' => $this->whenCounted('ratings'),
+            'ratings' => RatingResource::collection($this->whenLoaded('ratings')),
             'owner' => new UserResource($this->whenLoaded('owner')),
             'collectors_count' => $this->whenCounted('users'),
             // Daftar pengoleksi hanya muncul jika relasi users sudah dimuat lewat load() atau with().
