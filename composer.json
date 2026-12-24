@@ -75,6 +75,9 @@
     },
     "config": {
         "optimize-autoloader": false,
+        "platform": {
+            "php": "8.3.36"
+        },
         "preferred-install": "dist",
         "sort-packages": true,
         "allow-plugins": {

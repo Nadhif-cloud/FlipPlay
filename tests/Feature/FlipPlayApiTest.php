@@ -389,4 +389,22 @@ class FlipPlayApiTest extends TestCase
             ->getJson('/api/folders')
             ->assertStatus(200);
     }
+
+    public function test_root_status_and_public_storage_fallback_route_work_for_production_deploy(): void
+    {
+        Storage::fake('public');
+
+        $this->getJson('/')
+            ->assertStatus(200)
+            ->assertJsonPath('status', 'ok');
+
+        Storage::disk('public')->put('covers/demo-cover.png', 'fake-image-bytes');
+
+        $this->get('/storage/covers/demo-cover.png')
+            ->assertStatus(200)
+            ->assertHeader('Access-Control-Allow-Origin', '*');
+
+        $this->get('/storage/covers/tidak-ada.png')
+            ->assertStatus(404);
+    }
 }

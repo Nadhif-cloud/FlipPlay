@@ -89,3 +89,24 @@ Base URL lokal: `http://127.0.0.1:8000/api`
 
 - **Postman**: Impor `postman/FlipPlay_Modul5.postman_collection.json`.
 - **PHPUnit**: Jalankan `php artisan test`.
+
+## Panduan Deployment Production (Wasmer + Vercel)
+
+### 1. Deploy Backend Laravel ke Wasmer
+1. Buka [wasmer.io](https://wasmer.io), masuk dengan GitHub, lalu klik **Create App** dan impor repositori `Nadhif-cloud/FlipPlay` (branch `main`).
+2. Tambahkan Environment Variables berikut di pengaturan aplikasi Wasmer:
+   - `APP_ENV=production`
+   - `APP_DEBUG=false`
+   - `APP_KEY=` (isi dari `php artisan key:generate --show`)
+   - `APP_URL=https://<nama-app-anda>.wasmer.app`
+   - `JWT_SECRET=` (isi dari `.env` lokal atau generate baru 64 karakter)
+   - `DB_CONNECTION=sqlite` (atau gunakan MySQL bawaan Wasmer)
+   - `FRONTEND_URL=https://<nama-frontend-anda>.vercel.app`
+   - `CORS_ALLOWED_ORIGINS=https://<nama-frontend-anda>.vercel.app`
+3. Setelah aktif, database, migrasi, 15 katalog awal, akun demo, folder, dan rating otomatis terbentuk saat akses pertama. Uji dengan membuka `https://<nama-app-anda>.wasmer.app/api/media`.
+
+### 2. Deploy Frontend ke Vercel
+1. Sesuaikan `PRODUCTION_API_BASE_URL` di `frontend/config.js` ke `https://<nama-app-anda>.wasmer.app/api` lalu `git push origin main`.
+2. Buka [vercel.com](https://vercel.com), klik **Add New Project**, pilih repositori `Nadhif-cloud/FlipPlay`.
+3. Atur **Root Directory** ke `frontend` (Framework Preset: **Other**, Build Command kosong), lalu klik **Deploy**.
+4. Salin URL publik Vercel (`https://<nama-frontend-anda>.vercel.app`) ke variabel `FRONTEND_URL` dan `CORS_ALLOWED_ORIGINS` di Wasmer agar CORS production mengizinkan origin tersebut.

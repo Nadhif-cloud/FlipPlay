@@ -16,6 +16,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Percayai reverse proxy HTTPS (Wasmer/Render/Railway) agar URL aset selalu memakai https.
+        $middleware->trustProxies(at: '*');
+
         // Daftarkan alias middleware role agar bisa dipakai di routes/api.php.
         $middleware->alias([
             'role' => RoleMiddleware::class,

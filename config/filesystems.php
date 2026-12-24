@@ -8,7 +8,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Matikan signed route bawaan /storage agar fallback cover publik di routes/web.php bisa melayani file.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
