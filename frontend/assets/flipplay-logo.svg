@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <defs>
+    <linearGradient id="fpBackCard" x1="4" y1="6" x2="36" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#227481" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#0E2430" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="fpGlassFront" x1="10" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7EC8CC" stop-opacity="0.42"/>
+      <stop offset="48%" stop-color="#1E5D68" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#10222D" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="fpRim" x1="12" y1="6" x2="40" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EAF6F7" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#7EC8CC" stop-opacity="0.26"/>
+      <stop offset="100%" stop-color="#E0B463" stop-opacity="0.42"/>
+    </linearGradient>
+    <linearGradient id="fpPlayGold" x1="21" y1="15" x2="35" y2="33" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F0CE8A"/>
+      <stop offset="100%" stop-color="#D4A44F"/>
+    </linearGradient>
+  </defs>
+  <!-- Kartu belakang miring melambangkan aksi Flip antar media -->
+  <rect x="6" y="10" width="28" height="32" rx="9" transform="rotate(-9 6 10)" fill="url(#fpBackCard)" stroke="#7EC8CC" stroke-opacity="0.38" stroke-width="1.2"/>
+  <!-- Kartu kaca utama bergaya glossy transparan -->
+  <rect x="13" y="6" width="29" height="36" rx="10" fill="url(#fpGlassFront)" stroke="url(#fpRim)" stroke-width="1.35"/>
+  <!-- Kilau specular kaca di sisi atas -->
+  <path d="M18 9.2H37" stroke="#EAF6F7" stroke-opacity="0.58" stroke-width="1.4" stroke-linecap="round"/>
+  <!-- Ikon Play dengan garis tepi F di dalam kartu kaca -->
+  <rect x="19.5" y="16" width="3.2" height="16" rx="1.6" fill="#EAF0F4"/>
+  <path d="M25.2 16.9C25.2 15.8 26.4 15.1 27.3 15.7L36.2 21.8C37 22.3 37 23.6 36.2 24.2L27.3 30.3C26.4 30.9 25.2 30.2 25.2 29.1V16.9Z" fill="url(#fpPlayGold)"/>
+</svg>

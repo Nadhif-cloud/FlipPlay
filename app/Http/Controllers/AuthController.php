@@ -15,11 +15,11 @@ class AuthController extends Controller
     {
         $validated = $request->validated();
 
-        // Simpan pengguna baru dengan password yang sudah di-hash agar aman di database.
+        // Simpan pengguna baru dengan email huruf kecil dan password ter-hash agar aman di database.
         $user = User::create([
             'name' => $validated['name'],
             'username' => $validated['username'],
-            'email' => $validated['email'],
+            'email' => mb_strtolower(trim($validated['email'])),
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'] ?? 'user',
         ]);
@@ -32,20 +32,24 @@ class AuthController extends Controller
 
     public function login(LoginRequest $request): JsonResponse
     {
-        $credentials = $request->only('email', 'password');
+        $email = mb_strtolower(trim((string) $request->validated('email')));
+        $password = (string) $request->validated('password');
 
-        // Verifikasi email dan password lalu buat token JWT lewat guard api.
-        $token = auth('api')->attempt($credentials);
+        // Cocokkan email secara case-insensitive agar akun di SQLite tetap terbaca meski huruf besar berbeda.
+        $user = User::whereRaw('LOWER(email) = ?', [$email])->first();
 
-        if (! $token) {
+        if (! $user || ! Hash::check($password, (string) $user->password)) {
             return response()->json([
                 'message' => 'Email atau password salah.',
             ], 401);
         }
 
+        // Terbitkan token JWT untuk pengguna terverifikasi lewat guard api.
+        $token = auth('api')->login($user);
+
         return response()->json([
             'message' => 'Login berhasil.',
-            'user' => new UserResource(auth('api')->user()),
+            'user' => new UserResource($user),
             'token' => $token,
             'token_type' => 'bearer',
         ], 200);

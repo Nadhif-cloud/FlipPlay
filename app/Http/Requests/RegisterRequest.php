@@ -12,6 +12,16 @@ class RegisterRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        // Rapikan input agar email selalu disimpan huruf kecil dan konsisten saat login di SQLite.
+        $this->merge([
+            'name' => is_string($this->input('name')) ? trim($this->input('name')) : $this->input('name'),
+            'username' => is_string($this->input('username')) ? trim($this->input('username')) : $this->input('username'),
+            'email' => is_string($this->input('email')) ? mb_strtolower(trim($this->input('email'))) : $this->input('email'),
+        ]);
+    }
+
     public function rules(): array
     {
         return [

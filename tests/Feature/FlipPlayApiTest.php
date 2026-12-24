@@ -360,4 +360,33 @@ class FlipPlayApiTest extends TestCase
             ->deleteJson("/api/folders/{$folderId}")
             ->assertStatus(200);
     }
+
+    public function test_user_login_handles_mixed_case_email_and_whitespace_in_sqlite(): void
+    {
+        // Registrasi akun user dengan huruf kapital campur dan spasi di sekitar email.
+        $this->postJson('/api/register', [
+            'name' => 'Alya Campur',
+            'username' => 'alyacampur',
+            'email' => '  Alya.Campur@FlipPlay.Test  ',
+            'password' => 'rahasia123',
+            'role' => 'user',
+        ])
+            ->assertStatus(201)
+            ->assertJsonPath('user.email', 'alya.campur@flipplay.test');
+
+        // Login memakai kapitalisasi berbeda tetap berhasil dan mengeluarkan token JWT.
+        $loginResponse = $this->postJson('/api/login', [
+            'email' => ' ALYA.CAMPUR@flipplay.test ',
+            'password' => 'rahasia123',
+        ])
+            ->assertStatus(200)
+            ->assertJsonPath('user.role', 'user');
+
+        $token = (string) $loginResponse->json('token');
+
+        $this->resetJwtGuard();
+        $this->withHeader('Authorization', "Bearer {$token}")
+            ->getJson('/api/folders')
+            ->assertStatus(200);
+    }
 }

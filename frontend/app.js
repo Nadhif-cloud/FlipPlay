@@ -46,7 +46,7 @@ function showToast(message, type = 'info') {
   const badge = getEl('toastBadge');
   badge.textContent = type === 'error' ? 'Error' : type === 'success' ? 'Berhasil' : 'Info';
   badge.style.borderColor =
-    type === 'error' ? 'rgba(239, 68, 68, 0.7)' : type === 'success' ? 'rgba(28, 215, 96, 0.7)' : 'rgba(255,255,255,0.22)';
+    type === 'error' ? 'rgba(247, 184, 190, 0.7)' : type === 'success' ? 'rgba(126, 200, 204, 0.7)' : 'rgba(176, 206, 224, 0.35)';
   getEl('toastMessage').textContent = message;
   toast.classList.remove('hidden');
 
@@ -213,12 +213,12 @@ async function loadFoldersQuietly() {
 function renderMixedTitle(title) {
   const parts = String(title || '').split(':');
   if (parts.length > 1) {
-    return `${escapeHtml(parts[0])}: <span class="font-editorial font-normal text-[#1CD760]">${escapeHtml(parts.slice(1).join(':').trim())}</span>`;
+    return `${escapeHtml(parts[0])}: <span class="font-editorial font-normal text-[#7EC8CC]">${escapeHtml(parts.slice(1).join(':').trim())}</span>`;
   }
   const words = String(title || '').trim().split(/\s+/);
   if (words.length >= 2) {
     const last = words.pop();
-    return `${escapeHtml(words.join(' '))} <span class="font-editorial font-normal text-[#1CD760]">${escapeHtml(last)}</span>`;
+    return `${escapeHtml(words.join(' '))} <span class="font-editorial font-normal text-[#7EC8CC]">${escapeHtml(last)}</span>`;
   }
   return escapeHtml(title);
 }
@@ -259,14 +259,14 @@ function renderHeroSlide() {
         type="button"
         data-hero-idx="${idx}"
         aria-label="Pilih spotlight ${escapeHtml(f.title)}"
-        class="w-14 h-20 rounded-lg overflow-hidden border-2 shrink-0 transition ${
-          idx === state.heroIndex ? 'border-[#1CD760] scale-105' : 'border-white/20 opacity-65 hover:opacity-100'
+        class="w-14 h-20 rounded-xl overflow-hidden border-2 shrink-0 transition ${
+          idx === state.heroIndex ? 'border-[#E0B463] scale-105' : 'border-white/20 opacity-70 hover:opacity-100'
         }"
       >
         ${
           f.cover_url
             ? `<img src="${escapeHtml(f.cover_url)}" alt="${escapeHtml(f.title)}" class="w-full h-full object-cover">`
-            : `<span class="text-[10px] text-[#9AA4B2] p-1 block">${escapeHtml(f.title.slice(0, 8))}</span>`
+            : `<span class="text-[10px] text-[#9BB0C0] p-1 block">${escapeHtml(f.title.slice(0, 8))}</span>`
         }
       </button>
     `
@@ -285,9 +285,9 @@ function buildPosterCardMarkup(item, { rank = null, extraActionHtml = '' } = {})
   const ratingText = item.average_rating !== null && item.average_rating !== undefined ? item.average_rating : 'Baru';
   const coverHtml = item.cover_url
     ? `<img src="${escapeHtml(item.cover_url)}" alt="Poster ${escapeHtml(item.title)}" loading="lazy">`
-    : `<div class="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-[#10141A]">
+    : `<div class="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-[#101923]">
          <span class="line-badge mb-2">${escapeHtml(item.type)}</span>
-         <span class="text-xs text-[#9AA4B2]">Belum ada poster</span>
+         <span class="text-xs text-[#9BB0C0]">Belum ada poster</span>
        </div>`;
 
   return `
@@ -296,14 +296,14 @@ function buildPosterCardMarkup(item, { rank = null, extraActionHtml = '' } = {})
         ${coverHtml}
         ${rank !== null ? `<span class="rank-tag font-meta">${String(rank).padStart(2, '0')}</span>` : ''}
         <div class="poster-bottom-scrim">
-          <span class="font-meta text-[11px] font-semibold text-[#F5F7FA] truncate">${escapeHtml(item.format_detail || item.type)}</span>
+          <span class="font-meta text-[11px] font-semibold text-[#EAF0F4] truncate">${escapeHtml(item.format_detail || item.type)}</span>
           <span class="rating-chip font-meta">&#9733; ${escapeHtml(ratingText)}</span>
         </div>
       </div>
       <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
         <div class="space-y-1">
-          <h3 class="text-sm font-bold text-[#F5F7FA] leading-snug clamp-2">${escapeHtml(item.title)}</h3>
-          <p class="text-xs text-[#9AA4B2] truncate">${escapeHtml(item.genre)}</p>
+          <h3 class="text-sm font-bold text-[#EAF0F4] leading-snug clamp-2">${escapeHtml(item.title)}</h3>
+          <p class="text-xs text-[#9BB0C0] truncate">${escapeHtml(item.genre)}</p>
         </div>
         <div class="flex items-center gap-2 pt-1">
           <button type="button" data-detail-id="${item.id}" class="btn-secondary min-h-[44px] flex-1 text-xs px-2.5">
@@ -415,6 +415,25 @@ function setAuthMode(mode) {
   getEl('registerForm').classList.toggle('hidden', isLogin);
   getEl('tabLoginBtn').classList.toggle('is-active', isLogin);
   getEl('tabRegisterBtn').classList.toggle('is-active', !isLogin);
+  getEl('loginErrorBox').classList.add('hidden');
+  getEl('registerErrorBox').classList.add('hidden');
+}
+
+function resetPasswordVisibility() {
+  document.querySelectorAll('[data-toggle-pass]').forEach((btn) => {
+    const input = getEl(btn.dataset.togglePass);
+    if (input) input.type = 'password';
+    btn.textContent = 'Lihat';
+    btn.setAttribute('aria-pressed', 'false');
+  });
+}
+
+function fillDemoCredentials(email, password) {
+  setAuthMode('login');
+  getEl('loginEmail').value = email;
+  getEl('loginPassword').value = password;
+  getEl('loginErrorBox').classList.add('hidden');
+  getEl('loginSubmitBtn').focus();
 }
 
 function clearFieldErrors(prefix, fields) {
@@ -441,24 +460,27 @@ async function handleLoginSubmit(event) {
   const spinner = getEl('loginSpinner');
   const text = getEl('loginSubmitText');
 
+  // Cegah pengiriman ganda saat request login sedang berlangsung.
+  if (btn.disabled) return;
+
   errorBox.classList.add('hidden');
   btn.disabled = true;
   spinner.classList.remove('hidden');
   text.textContent = 'Memproses...';
 
-  const formData = new FormData(event.target);
+  const email = String(getEl('loginEmail').value || '').trim().toLowerCase();
+  const password = String(getEl('loginPassword').value || '');
 
   try {
-    const { ok, payload } = await apiFetch('/login', {
+    const { ok, status, payload } = await apiFetch('/login', {
       method: 'POST',
-      body: JSON.stringify({
-        email: formData.get('email'),
-        password: formData.get('password'),
-      }),
+      body: JSON.stringify({ email, password }),
     });
 
     if (!ok) {
-      errorBox.textContent = payload.message || 'Email atau password salah.';
+      const firstValidation =
+        status === 422 && payload.errors ? Object.values(payload.errors).flat()[0] : null;
+      errorBox.textContent = firstValidation || payload.message || 'Email atau password salah.';
       errorBox.classList.remove('hidden');
       return;
     }
@@ -470,6 +492,7 @@ async function handleLoginSubmit(event) {
     }
     syncAuthUi();
     event.target.reset();
+    resetPasswordVisibility();
     closeAuthModal();
     showToast(`Selamat datang, ${state.user.name} (${state.user.role}).`, 'success');
   } catch {
@@ -490,6 +513,8 @@ async function handleRegisterSubmit(event) {
   const text = getEl('registerSubmitText');
   const fields = ['name', 'username', 'email', 'password', 'role'];
 
+  if (btn.disabled) return;
+
   errorBox.classList.add('hidden');
   clearFieldErrors('reg-error-', fields);
 
@@ -497,17 +522,17 @@ async function handleRegisterSubmit(event) {
   spinner.classList.remove('hidden');
   text.textContent = 'Mendaftarkan...';
 
-  const formData = new FormData(event.target);
+  const email = String(getEl('regEmail').value || '').trim().toLowerCase();
 
   try {
     const { ok, status, payload } = await apiFetch('/register', {
       method: 'POST',
       body: JSON.stringify({
-        name: formData.get('name'),
-        username: formData.get('username'),
-        email: formData.get('email'),
-        password: formData.get('password'),
-        role: formData.get('role'),
+        name: String(getEl('regName').value || '').trim(),
+        username: String(getEl('regUsername').value || '').trim(),
+        email,
+        password: String(getEl('regPassword').value || ''),
+        role: getEl('regRole').value,
       }),
     });
 
@@ -524,11 +549,14 @@ async function handleRegisterSubmit(event) {
       return;
     }
 
-    const email = formData.get('email');
     event.target.reset();
+    resetPasswordVisibility();
     setAuthMode('login');
-    getEl('loginEmail').value = String(email || '');
-    showToast('Registrasi berhasil. Silakan masuk dengan akun baru Anda.', 'success');
+    // Kosongkan field password login agar tidak tertimpa sisa input atau autofill akun sebelumnya.
+    getEl('loginEmail').value = email;
+    getEl('loginPassword').value = '';
+    getEl('loginPassword').focus();
+    showToast('Registrasi berhasil. Masukkan password akun baru Anda untuk masuk.', 'success');
   } catch {
     errorBox.textContent = 'Tidak dapat terhubung ke server API.';
     errorBox.classList.remove('hidden');
@@ -632,17 +660,17 @@ async function openDetailModal(mediaId) {
     const listEl = getEl('detailRatingsList');
 
     if (ratings.length === 0) {
-      listEl.innerHTML = '<p class="text-xs text-[#9AA4B2]">Belum ada ulasan untuk judul ini.</p>';
+      listEl.innerHTML = '<p class="text-xs text-[#9BB0C0]">Belum ada ulasan untuk judul ini.</p>';
     } else {
       listEl.innerHTML = ratings
         .map(
           (r) => `
-          <div class="p-3 rounded-xl bg-[#0F1318] border border-white/10 space-y-1">
+          <div class="p-3 rounded-xl bg-[#101923] border border-white/15 space-y-1">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-bold text-[#F5F7FA]">${escapeHtml(r.user?.name || 'Pengguna')}</span>
+              <span class="text-xs font-bold text-[#EAF0F4]">${escapeHtml(r.user?.name || 'Pengguna')}</span>
               <span class="rating-chip font-meta">&#9733; ${escapeHtml(r.score)} / 5</span>
             </div>
-            ${r.review ? `<p class="text-xs text-[#D1D5DB]">${escapeHtml(r.review)}</p>` : ''}
+            ${r.review ? `<p class="text-xs text-[#C4D0DA]">${escapeHtml(r.review)}</p>` : ''}
           </div>
         `
         )
@@ -870,7 +898,7 @@ function renderFolderTabs() {
   const pills = [
     `<button type="button" data-folder-tab="all" class="folder-pill ${state.activeFolderId === 'all' ? 'is-active' : ''}">
       <span>Semua Koleksi</span>
-      <span class="font-meta text-xs text-[#9AA4B2]">${state.collection.length}</span>
+      <span class="font-meta text-xs text-[#9BB0C0]">${state.collection.length}</span>
     </button>`,
   ];
 
@@ -879,7 +907,7 @@ function renderFolderTabs() {
     pills.push(`
       <button type="button" data-folder-tab="${f.id}" class="folder-pill ${isActive ? 'is-active' : ''}">
         <span>${escapeHtml(f.name)}</span>
-        <span class="font-meta text-xs text-[#9AA4B2]">${f.media_count ?? (f.media?.length || 0)}</span>
+        <span class="font-meta text-xs text-[#9BB0C0]">${f.media_count ?? (f.media?.length || 0)}</span>
       </button>
     `);
   });
@@ -1074,11 +1102,11 @@ async function loadStudioMedia() {
       .map(
         (item) => `
         <article class="surface-panel p-4 flex flex-col sm:flex-row gap-4">
-          <div class="w-full sm:w-28 aspect-[2/3] rounded-xl overflow-hidden bg-[#0F1318] border border-white/10 shrink-0">
+          <div class="w-full sm:w-28 aspect-[2/3] rounded-xl overflow-hidden bg-[#101923] border border-white/15 shrink-0">
             ${
               item.cover_url
                 ? `<img src="${escapeHtml(item.cover_url)}" alt="Cover ${escapeHtml(item.title)}" class="w-full h-full object-cover">`
-                : `<div class="w-full h-full flex items-center justify-center text-xs text-[#9AA4B2]">Tanpa Cover</div>`
+                : `<div class="w-full h-full flex items-center justify-center text-xs text-[#9BB0C0]">Tanpa Cover</div>`
             }
           </div>
           <div class="flex-1 flex flex-col justify-between gap-3">
@@ -1086,10 +1114,10 @@ async function loadStudioMedia() {
               <div class="flex flex-wrap items-center gap-2 mb-1">
                 <span class="line-badge">${escapeHtml(item.type)}</span>
                 <span class="rating-chip font-meta">&#9733; ${escapeHtml(item.average_rating ?? 'Baru')} (${escapeHtml(item.ratings_count ?? 0)})</span>
-                <span class="font-meta text-xs text-[#9AA4B2]">${escapeHtml(item.format_detail || '')}</span>
+                <span class="font-meta text-xs text-[#9BB0C0]">${escapeHtml(item.format_detail || '')}</span>
               </div>
-              <h4 class="font-display text-lg font-bold text-[#F5F7FA]">${escapeHtml(item.title)}</h4>
-              <p class="text-xs text-[#9AA4B2]">${escapeHtml(item.creator)} | ${escapeHtml(item.genre)} | ${escapeHtml(item.collectors_count ?? 0)} kolektor</p>
+              <h4 class="font-display text-lg font-bold text-[#EAF0F4]">${escapeHtml(item.title)}</h4>
+              <p class="text-xs text-[#9BB0C0]">${escapeHtml(item.creator)} | ${escapeHtml(item.genre)} | ${escapeHtml(item.collectors_count ?? 0)} kolektor</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" data-studio-edit="${item.id}" class="btn-secondary">Edit</button>
@@ -1248,16 +1276,16 @@ function renderVibeGrid() {
           ${
             item.poster
               ? `<img src="${escapeHtml(item.poster)}" alt="Poster ${escapeHtml(item.title)}" loading="lazy">`
-              : `<div class="w-full h-full flex items-center justify-center text-xs text-[#9AA4B2]">Tanpa Poster</div>`
+              : `<div class="w-full h-full flex items-center justify-center text-xs text-[#9BB0C0]">Tanpa Poster</div>`
           }
           <div class="poster-bottom-scrim">
-            <span class="font-meta text-[11px] font-semibold text-[#F5F7FA]">${escapeHtml(item.episodes)}</span>
+            <span class="font-meta text-[11px] font-semibold text-[#EAF0F4]">${escapeHtml(item.episodes)}</span>
             ${item.score ? `<span class="rating-chip font-meta">&#9733; ${escapeHtml(item.score)}</span>` : ''}
           </div>
         </div>
         <div class="p-3.5 space-y-1">
-          <h3 class="text-sm font-bold text-[#F5F7FA] clamp-2">${escapeHtml(item.title)}</h3>
-          <p class="text-xs text-[#9AA4B2] truncate">${escapeHtml(item.genres.slice(0, 3).join(', ') || 'Anime')}</p>
+          <h3 class="text-sm font-bold text-[#EAF0F4] clamp-2">${escapeHtml(item.title)}</h3>
+          <p class="text-xs text-[#9BB0C0] truncate">${escapeHtml(item.genres.slice(0, 3).join(', ') || 'Anime')}</p>
         </div>
       </article>
     `
@@ -1372,6 +1400,19 @@ function bindEvents() {
   getEl('closeAuthModalBtn').addEventListener('click', closeAuthModal);
   getEl('tabLoginBtn').addEventListener('click', () => setAuthMode('login'));
   getEl('tabRegisterBtn').addEventListener('click', () => setAuthMode('register'));
+  getEl('fillDemoUserBtn').addEventListener('click', () => fillDemoCredentials('user@flipplay.test', 'password123'));
+  getEl('fillDemoCreatorBtn').addEventListener('click', () => fillDemoCredentials('creator@flipplay.test', 'password123'));
+
+  document.querySelectorAll('[data-toggle-pass]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const input = getEl(btn.dataset.togglePass);
+      if (!input) return;
+      const isHidden = input.type === 'password';
+      input.type = isHidden ? 'text' : 'password';
+      btn.textContent = isHidden ? 'Tutup' : 'Lihat';
+      btn.setAttribute('aria-pressed', String(isHidden));
+    });
+  });
 
   getEl('loginForm').addEventListener('submit', handleLoginSubmit);
   getEl('registerForm').addEventListener('submit', handleRegisterSubmit);
