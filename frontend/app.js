@@ -88,11 +88,13 @@ async function apiFetch(path, options = {}) {
   return { ok: response.ok, status: response.status, payload };
 }
 
+// Simpan token JWT ke localStorage agar sesi tetap aktif saat halaman dimuat ulang.
 function saveToken(token) {
   state.token = token;
   localStorage.setItem(TOKEN_KEY, token);
 }
 
+// Hapus token JWT dan bersihkan data pengguna dari memori saat sesi berakhir.
 function clearSession() {
   state.token = '';
   state.user = null;
@@ -103,6 +105,7 @@ function clearSession() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
+// Route guard frontend untuk membatasi perpindahan halaman berdasarkan role aktif.
 function switchView(viewName) {
   // Pembatasan RBAC di sisi tampilan: Creator Studio khusus creator, Koleksi & Folder khusus user.
   if (viewName === 'studio' && state.user?.role !== 'creator') {
@@ -144,6 +147,7 @@ function switchView(viewName) {
   }
 }
 
+// Sesuaikan visibilitas tombol menu navbar berdasarkan status login dan role.
 function syncAuthUi() {
   const isLoggedIn = Boolean(state.user);
   const isUser = state.user?.role === 'user';
@@ -175,6 +179,7 @@ function syncAuthUi() {
   renderHeroSlide();
 }
 
+// Verifikasi token JWT tersimpan ke endpoint /api/me untuk memulihkan sesi pengguna.
 async function fetchCurrentUser() {
   if (!state.token) {
     state.user = null;
@@ -351,6 +356,7 @@ function renderCatalogGrid() {
   });
 }
 
+// Ambil katalog publik dari /api/media lengkap dengan loading state, empty state, dan penanganan error.
 async function loadCatalog() {
   const loading = getEl('catalogLoading');
   const errorBox = getEl('catalogError');
@@ -398,7 +404,7 @@ async function loadCatalog() {
   }
 }
 
-/* MODAL AUTENTIKASI */
+// Buka dan atur mode modal autentikasi (masuk atau daftar).
 function openAuthModal(mode = 'login') {
   getEl('authModal').classList.remove('hidden');
   setAuthMode(mode);
@@ -445,6 +451,7 @@ function clearFieldErrors(prefix, fields) {
   });
 }
 
+// Petakan pesan error validasi 422 dari API ke masing-masing kolom formulir.
 function renderValidationErrors(errors, prefix) {
   if (!errors || typeof errors !== 'object') return;
   Object.entries(errors).forEach(([field, messages]) => {
@@ -455,6 +462,7 @@ function renderValidationErrors(errors, prefix) {
   });
 }
 
+// Kirim kredensial ke /api/login, simpan token JWT, dan tampilkan status loading atau error.
 async function handleLoginSubmit(event) {
   event.preventDefault();
   const errorBox = getEl('loginErrorBox');
@@ -507,6 +515,7 @@ async function handleLoginSubmit(event) {
   }
 }
 
+// Daftarkan akun baru ke /api/register dan tampilkan error validasi per kolom jika gagal.
 async function handleRegisterSubmit(event) {
   event.preventDefault();
   const errorBox = getEl('registerErrorBox');
@@ -569,6 +578,7 @@ async function handleRegisterSubmit(event) {
   }
 }
 
+// Nonaktifkan token JWT di server lewat POST /api/logout lalu hapus sesi lokal di browser.
 async function handleLogout() {
   try {
     if (state.token) {
@@ -584,7 +594,7 @@ async function handleLogout() {
   }
 }
 
-/* DETAIL MEDIA + FOLDER KOLEKSI + RATING BINTANG */
+// Perbarui pilihan rating bintang 1 sampai 5 di modal detail media.
 function updateStarPickerUi(score) {
   state.selectedStar = score;
   getEl('selectedScoreText').textContent = score ? `${score} / 5 bintang dipilih` : 'Pilih 1 - 5 bintang';
@@ -835,7 +845,7 @@ async function handleRatingDelete() {
   }
 }
 
-/* KOLEKSI & FOLDER PRIBADI (KHUSUS USER) */
+// Buka modal pembuatan folder koleksi khusus akun role user.
 function openFolderModal() {
   getEl('folderForm').reset();
   getEl('folderFormError').classList.add('hidden');
@@ -971,6 +981,7 @@ function renderActiveFolderContent() {
   });
 }
 
+// Muat daftar koleksi pribadi dan folder milik user dari API beserta loading dan error state.
 async function loadUserCollectionAndFolders() {
   const loading = getEl('collectionLoading');
   const errorBox = getEl('collectionError');
@@ -1033,7 +1044,7 @@ async function handleDeleteActiveFolder() {
   }
 }
 
-/* CREATOR STUDIO (KHUSUS ROLE CREATOR) */
+// Bersihkan formulir Creator Studio kembali ke mode tambah konten baru.
 function resetStudioForm() {
   getEl('studioForm').reset();
   getEl('studioMediaId').value = '';
@@ -1070,6 +1081,7 @@ function fillStudioFormForEdit(item) {
   getEl('studioForm').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+// Muat daftar karya milik creator aktif dari /api/creator/media beserta loading dan error state.
 async function loadStudioMedia() {
   const loading = getEl('studioLoading');
   const errorBox = getEl('studioError');
@@ -1154,6 +1166,7 @@ async function loadStudioMedia() {
   }
 }
 
+// Kirim tambah atau edit konten beserta file gambar cover ke Creator Studio memakai FormData.
 async function handleStudioSubmit(event) {
   event.preventDefault();
   const mediaId = getEl('studioMediaId').value;
@@ -1217,6 +1230,7 @@ async function handleStudioSubmit(event) {
   }
 }
 
+// Hapus konten beserta file cover-nya dari /api/creator/media lalu segarkan katalog.
 async function deleteStudioMedia(mediaId) {
   try {
     const { ok, payload } = await apiFetch(`/creator/media/${mediaId}`, { method: 'DELETE' });
@@ -1231,7 +1245,7 @@ async function deleteStudioMedia(mediaId) {
   }
 }
 
-/* THE VIBE GRID (KITSU LIVE API - MODUL 2) */
+// Normalisasi data anime dari Kitsu Public API untuk tampilan The Vibe Grid.
 function normalizeKitsuItem(item, included = []) {
   const attrs = item.attributes || {};
   const genreIds = item.relationships?.genres?.data?.map((g) => g.id) || [];
