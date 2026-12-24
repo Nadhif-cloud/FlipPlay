@@ -24,6 +24,7 @@ const vibeState = {
   nextUrl: null,
   search: '',
   genre: 'all',
+  activeItem: null,
 };
 
 // Sanitasi teks dari API agar aman dari XSS saat dirender ke DOM.
@@ -1240,16 +1241,93 @@ function normalizeKitsuItem(item, included = []) {
     .filter(Boolean);
   const titles = attrs.titles || {};
   const score = attrs.averageRating ? (Number(attrs.averageRating) / 10).toFixed(1) : null;
+  const rawStatus = String(attrs.status || '').toLowerCase();
 
   return {
-    id: item.id,
+    id: String(item.id),
     title: titles.en || titles.en_jp || titles.ja_jp || 'Tanpa Judul',
     episodes: attrs.episodeCount ? `${attrs.episodeCount} Eps` : 'Ongoing',
+    episodeCount: attrs.episodeCount ? Number(attrs.episodeCount) : 12,
+    status: rawStatus === 'finished' ? 'Completed' : 'Ongoing',
+    releaseYear: attrs.startDate ? String(attrs.startDate).slice(0, 4) : '',
+    subtype: attrs.subtype ? String(attrs.subtype).toUpperCase() : 'ANIME',
     score,
     genres,
-    synopsis: attrs.synopsis || 'Belum ada sinopsis.',
+    synopsis: attrs.synopsis || 'Belum ada sinopsis dari Kitsu API.',
     poster: attrs.posterImage?.large || attrs.posterImage?.original || attrs.posterImage?.medium || '',
+    kitsuUrl: attrs.slug ? `https://kitsu.app/anime/${attrs.slug}` : 'https://kitsu.app',
+    trailerUrl: attrs.youtubeVideoId ? `https://www.youtube.com/watch?v=${attrs.youtubeVideoId}` : '',
   };
+}
+
+function openVibeDetailModal(vibeId) {
+  const item = vibeState.items.find((x) => x.id === String(vibeId));
+  if (!item) return;
+
+  vibeState.activeItem = item;
+  getEl('vibeDetailType').textContent = item.subtype;
+  getEl('vibeDetailScore').innerHTML = `&#9733; ${item.score ?? '-'}`;
+  getEl('vibeDetailTitle').textContent = item.title;
+  getEl('vibeDetailGenres').textContent = item.genres.join(', ') || 'Anime';
+  getEl('vibeDetailEpisodes').textContent = item.episodes;
+  getEl('vibeDetailStatus').textContent = item.status;
+  getEl('vibeDetailYear').textContent = item.releaseYear || '-';
+  getEl('vibeDetailSynopsis').textContent = item.synopsis;
+
+  const coverWrap = getEl('vibeDetailCoverWrap');
+  if (item.poster) {
+    getEl('vibeDetailCoverImg').src = item.poster;
+    coverWrap.classList.remove('hidden');
+  } else {
+    coverWrap.classList.add('hidden');
+  }
+
+  const trailerLink = getEl('vibeTrailerLink');
+  if (item.trailerUrl) {
+    trailerLink.href = item.trailerUrl;
+    trailerLink.classList.remove('hidden');
+  } else {
+    trailerLink.classList.add('hidden');
+  }
+
+  getEl('vibeKitsuLink').href = item.kitsuUrl;
+  // Tombol salin ke form Creator Studio hanya muncul untuk role creator sesuai RBAC.
+  getEl('vibeImportCreatorBtn').classList.toggle('hidden', state.user?.role !== 'creator');
+  getEl('vibeDetailModal').classList.remove('hidden');
+}
+
+function closeVibeDetailModal() {
+  getEl('vibeDetailModal').classList.add('hidden');
+  vibeState.activeItem = null;
+}
+
+function searchVibeTitleInLocalCatalog() {
+  const item = vibeState.activeItem;
+  if (!item) return;
+  closeVibeDetailModal();
+  getEl('searchTitleInput').value = item.title;
+  getEl('filterTypeSelect').value = '';
+  switchView('catalog');
+  loadCatalog();
+  showToast(`Mencari "${item.title}" di katalog lokal FlipPlay.`, 'info');
+}
+
+function copyVibeItemToCreatorStudio() {
+  const item = vibeState.activeItem;
+  if (!item || state.user?.role !== 'creator') return;
+
+  closeVibeDetailModal();
+  switchView('studio');
+  resetStudioForm();
+  getEl('studioTitle').value = item.title;
+  getEl('studioType').value = item.subtype === 'MOVIE' ? 'Movie' : 'Anime';
+  getEl('studioStatus').value = item.status;
+  getEl('studioGenre').value = item.genres.slice(0, 3).join(', ') || 'Anime';
+  getEl('studioUnits').value = String(item.episodeCount || 12);
+  getEl('studioYear').value = item.releaseYear || '';
+  getEl('studioSynopsis').value = item.synopsis;
+  getEl('studioCreator').focus();
+  showToast('Data anime Kitsu disalin ke formulir Creator Studio. Lengkapi nama kreator/studio lalu simpan.', 'success');
 }
 
 function renderVibeGrid() {
@@ -1288,14 +1366,23 @@ function renderVibeGrid() {
             ${item.score ? `<span class="rating-chip font-meta">&#9733; ${escapeHtml(item.score)}</span>` : ''}
           </div>
         </div>
-        <div class="p-3.5 space-y-1">
-          <h3 class="poster-title text-sm font-bold text-[#EAF0F4] leading-snug clamp-2">${escapeHtml(item.title)}</h3>
-          <p class="text-xs text-[#9BB0C0] truncate">${escapeHtml(item.genres.slice(0, 3).join(', ') || 'Anime')}</p>
+        <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+          <div class="space-y-1">
+            <h3 class="poster-title text-sm font-bold text-[#EAF0F4] leading-snug clamp-2">${escapeHtml(item.title)}</h3>
+            <p class="text-xs text-[#9BB0C0] truncate">${escapeHtml(item.genres.slice(0, 3).join(', ') || 'Anime')}</p>
+          </div>
+          <button type="button" data-vibe-detail="${escapeHtml(item.id)}" class="btn-secondary min-h-[44px] w-full text-xs">
+            Lihat Detail
+          </button>
         </div>
       </article>
     `
     )
     .join('');
+
+  grid.querySelectorAll('[data-vibe-detail]').forEach((btn) => {
+    btn.addEventListener('click', () => openVibeDetailModal(btn.dataset.vibeDetail));
+  });
 }
 
 async function loadVibeGrid({ reset = true } = {}) {
@@ -1491,12 +1578,16 @@ function bindEvents() {
 
   getEl('vibeLoadMoreBtn').addEventListener('click', () => loadVibeGrid({ reset: false }));
   getEl('retryVibeBtn').addEventListener('click', () => loadVibeGrid({ reset: true }));
+  getEl('closeVibeDetailBtn').addEventListener('click', closeVibeDetailModal);
+  getEl('vibeSearchLocalBtn').addEventListener('click', searchVibeTitleInLocalCatalog);
+  getEl('vibeImportCreatorBtn').addEventListener('click', copyVibeItemToCreatorStudio);
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closeAuthModal();
       closeDetailModal();
       closeFolderModal();
+      closeVibeDetailModal();
     }
   });
 }
