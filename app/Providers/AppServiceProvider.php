@@ -32,9 +32,18 @@ class AppServiceProvider extends ServiceProvider
 
     private function ensureRuntimeStorageAndDatabase(): void
     {
-        $coversDir = storage_path('app/public/covers');
-        if (! is_dir($coversDir)) {
-            @mkdir($coversDir, 0775, true);
+        $requiredDirs = [
+            storage_path('app/public/covers'),
+            storage_path('framework/cache/data'),
+            storage_path('framework/cache/locks'),
+            storage_path('framework/sessions'),
+            storage_path('framework/views'),
+        ];
+
+        foreach ($requiredDirs as $dir) {
+            if (! is_dir($dir)) {
+                @mkdir($dir, 0775, true);
+            }
         }
 
         // Siapkan file database SQLite secara otomatis jika belum tersedia di lingkungan deploy.
@@ -56,6 +65,13 @@ class AppServiceProvider extends ServiceProvider
             }
             if (Schema::hasTable('users') && User::query()->count() === 0) {
                 Artisan::call('db:seed', ['--force' => true]);
+            }
+            // Alihkan cache dan session ke file otomatis jika server production belum punya tabel cache/sessions.
+            if (config('cache.default') === 'database' && ! Schema::hasTable('cache')) {
+                config(['cache.default' => 'file']);
+            }
+            if (config('session.driver') === 'database' && ! Schema::hasTable('sessions')) {
+                config(['session.driver' => 'file']);
             }
         } catch (Throwable) {
             // Biarkan request tetap lanjut jika database belum siap pada tahap build awal.

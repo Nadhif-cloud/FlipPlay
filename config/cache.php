@@ -3,7 +3,8 @@
 use Illuminate\Support\Str;
 
 return [
-    'default' => env('CACHE_STORE', 'database'),
+    // Default ke file agar blacklist token JWT langsung berjalan tanpa tabel cache database.
+    'default' => env('CACHE_STORE', 'file'),
 
     'stores' => [
         'array' => [

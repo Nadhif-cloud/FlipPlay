@@ -9,10 +9,10 @@ Route::get('/', function () {
         'status' => 'ok',
         'message' => 'FlipPlay REST API aktif dan siap diakses.',
         'endpoints' => [
-            'catalog' => url('/api/media'),
-            'login' => url('/api/login'),
-            'register' => url('/api/register'),
-            'health' => url('/up'),
+            'catalog' => '/api/media',
+            'login' => '/api/login',
+            'register' => '/api/register',
+            'health' => '/up',
         ],
     ]);
 });
