@@ -85,7 +85,7 @@ class DatabaseSeeder extends Seeder
             'total_units' => 13,
             'status' => 'Ongoing',
             'release_year' => 2016,
-            'cover_path' => 'https://cdn.myanimelist.net/images/manga/3/202192l.jpg',
+            'cover_path' => 'https://media.kitsu.app/manga/poster_images/38865/large.jpg',
         ]);
 
         $dungeonMeshi = Media::create([
@@ -125,7 +125,7 @@ class DatabaseSeeder extends Seeder
                 'total_units' => 12,
                 'status' => 'Completed',
                 'release_year' => 2024,
-                'cover_path' => 'https://cdn.myanimelist.net/images/anime/1070/141999l.jpg',
+                'cover_path' => 'https://media.kitsu.app/anime/46231/poster_image/large-cdadff31f42490b9f48a035939a01a92.jpeg',
                 'seed_scores' => [5, 4],
             ],
             [
@@ -138,7 +138,7 @@ class DatabaseSeeder extends Seeder
                 'total_units' => 22,
                 'status' => 'Completed',
                 'release_year' => 2014,
-                'cover_path' => 'https://cdn.myanimelist.net/images/anime/1429/95941l.jpg',
+                'cover_path' => 'https://media.kitsu.app/anime/poster_images/8403/large.jpg',
                 'seed_scores' => [5, 4],
             ],
             [
@@ -190,7 +190,7 @@ class DatabaseSeeder extends Seeder
                 'total_units' => 10,
                 'status' => 'Completed',
                 'release_year' => 2022,
-                'cover_path' => 'https://cdn.myanimelist.net/images/anime/1814/127393l.jpg',
+                'cover_path' => 'https://media.kitsu.app/anime/43248/poster_image/large-a9fe312b804fd8067d13c5ca4bef3ae6.jpeg',
                 'seed_scores' => [4, 5],
             ],
             [
@@ -203,7 +203,7 @@ class DatabaseSeeder extends Seeder
                 'total_units' => 130,
                 'status' => 'Completed',
                 'release_year' => 2016,
-                'cover_path' => 'https://cdn.myanimelist.net/images/anime/1122/96481l.jpg',
+                'cover_path' => 'https://media.kitsu.app/anime/poster_images/10028/large.jpg',
                 'seed_scores' => [5, 5],
             ],
             [

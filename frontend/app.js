@@ -283,12 +283,13 @@ function renderHeroSlide() {
 
 function buildPosterCardMarkup(item, { rank = null, extraActionHtml = '' } = {}) {
   const ratingText = item.average_rating !== null && item.average_rating !== undefined ? item.average_rating : 'Baru';
-  const coverHtml = item.cover_url
-    ? `<img src="${escapeHtml(item.cover_url)}" alt="Poster ${escapeHtml(item.title)}" loading="lazy">`
-    : `<div class="w-full h-full flex flex-col items-center justify-center p-3 text-center bg-[#101923]">
-         <span class="line-badge mb-2">${escapeHtml(item.type)}</span>
-         <span class="text-xs text-[#9BB0C0]">Belum ada poster</span>
+  const fallbackHtml = `<div class="poster-fallback">
+         <span class="line-badge">${escapeHtml(item.type)}</span>
+         <span class="text-xs text-[#9BB0C0]">Poster belum tersedia</span>
        </div>`;
+  const coverHtml = item.cover_url
+    ? `${fallbackHtml}<img src="${escapeHtml(item.cover_url)}" alt="Poster ${escapeHtml(item.title)}" loading="lazy" onerror="this.remove()">`
+    : fallbackHtml;
 
   return `
     <article class="poster-card">
@@ -302,7 +303,7 @@ function buildPosterCardMarkup(item, { rank = null, extraActionHtml = '' } = {})
       </div>
       <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
         <div class="space-y-1">
-          <h3 class="text-sm font-bold text-[#EAF0F4] leading-snug clamp-2">${escapeHtml(item.title)}</h3>
+          <h3 class="poster-title text-sm font-bold text-[#EAF0F4] leading-snug clamp-2">${escapeHtml(item.title)}</h3>
           <p class="text-xs text-[#9BB0C0] truncate">${escapeHtml(item.genre)}</p>
         </div>
         <div class="flex items-center gap-2 pt-1">
@@ -1273,10 +1274,14 @@ function renderVibeGrid() {
       (item) => `
       <article class="poster-card">
         <div class="poster-frame">
+          <div class="poster-fallback">
+            <span class="line-badge">Anime</span>
+            <span class="text-xs text-[#9BB0C0]">Poster belum tersedia</span>
+          </div>
           ${
             item.poster
-              ? `<img src="${escapeHtml(item.poster)}" alt="Poster ${escapeHtml(item.title)}" loading="lazy">`
-              : `<div class="w-full h-full flex items-center justify-center text-xs text-[#9BB0C0]">Tanpa Poster</div>`
+              ? `<img src="${escapeHtml(item.poster)}" alt="Poster ${escapeHtml(item.title)}" loading="lazy" onerror="this.remove()">`
+              : ''
           }
           <div class="poster-bottom-scrim">
             <span class="font-meta text-[11px] font-semibold text-[#EAF0F4]">${escapeHtml(item.episodes)}</span>
@@ -1284,7 +1289,7 @@ function renderVibeGrid() {
           </div>
         </div>
         <div class="p-3.5 space-y-1">
-          <h3 class="text-sm font-bold text-[#EAF0F4] clamp-2">${escapeHtml(item.title)}</h3>
+          <h3 class="poster-title text-sm font-bold text-[#EAF0F4] leading-snug clamp-2">${escapeHtml(item.title)}</h3>
           <p class="text-xs text-[#9BB0C0] truncate">${escapeHtml(item.genres.slice(0, 3).join(', ') || 'Anime')}</p>
         </div>
       </article>
