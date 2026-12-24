@@ -52,11 +52,21 @@ class Media extends Model
         );
     }
 
-    // Ubah path relatif di disk public menjadi URL lengkap yang bisa dibuka di browser.
+    // Ubah path relatif di disk public menjadi URL lengkap, atau kembalikan URL eksternal apa adanya.
     protected function coverUrl(): Attribute
     {
         return Attribute::make(
-            get: fn (): ?string => $this->cover_path ? asset('storage/' . $this->cover_path) : null,
+            get: function (): ?string {
+                if (! $this->cover_path) {
+                    return null;
+                }
+
+                if (str_starts_with($this->cover_path, 'http://') || str_starts_with($this->cover_path, 'https://')) {
+                    return $this->cover_path;
+                }
+
+                return asset('storage/' . $this->cover_path);
+            },
         );
     }
 

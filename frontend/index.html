@@ -25,6 +25,7 @@
       <!-- Navigasi Desktop -->
       <nav aria-label="Navigasi utama" class="hidden md:flex items-center gap-2">
         <button type="button" data-view="catalog" class="nav-pill is-active">Katalog</button>
+        <button type="button" data-view="vibe" class="nav-pill">The Vibe Grid</button>
         <button type="button" data-view="collection" id="navCollectionBtn" class="nav-pill hidden">Koleksi Saya</button>
         <button type="button" data-view="studio" id="navStudioBtn" class="nav-pill hidden">Creator Studio</button>
       </nav>
@@ -60,6 +61,7 @@
     <div id="mobileDrawer" class="hidden md:hidden mobile-drawer space-y-3">
       <div class="flex flex-col gap-2">
         <button type="button" data-view="catalog" class="nav-pill justify-start is-active">Katalog</button>
+        <button type="button" data-view="vibe" class="nav-pill justify-start">The Vibe Grid</button>
         <button type="button" data-view="collection" id="mobileCollectionBtn" class="nav-pill justify-start hidden">Koleksi Saya</button>
         <button type="button" data-view="studio" id="mobileStudioBtn" class="nav-pill justify-start hidden">Creator Studio</button>
       </div>
@@ -146,6 +148,55 @@
       </div>
 
       <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    </section>
+
+    <!-- Section 1B: The Vibe Grid (Kitsu Public Anime API dari Modul 2) -->
+    <section id="viewVibe" class="hidden space-y-6">
+      <div class="surface-panel p-6 sm:p-8 flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div class="space-y-2 max-w-2xl">
+          <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#F4F5F7]">
+            The Vibe Grid (Kitsu Live API)
+          </h2>
+          <p class="text-sm text-[#9CA3AF]">
+            Jelajahi ribuan anime populer langsung dari Kitsu API berdasarkan suasana genre, lengkap dengan pencarian dan muat halaman berikutnya.
+          </p>
+        </div>
+        <form id="vibeSearchForm" class="flex gap-2 w-full lg:w-96">
+          <label for="vibeSearchInput" class="sr-only">Cari anime Kitsu</label>
+          <input id="vibeSearchInput" type="text" placeholder="Cari anime di Kitsu..." class="input-field flex-1">
+          <button type="submit" class="btn-primary shrink-0">Cari</button>
+        </form>
+      </div>
+
+      <div class="flex flex-wrap gap-2" id="vibeGenreBar">
+        <button type="button" data-vibe-genre="all" class="nav-pill is-active">Semua Genre</button>
+        <button type="button" data-vibe-genre="Action" class="nav-pill">Action</button>
+        <button type="button" data-vibe-genre="Adventure" class="nav-pill">Adventure</button>
+        <button type="button" data-vibe-genre="Comedy" class="nav-pill">Comedy</button>
+        <button type="button" data-vibe-genre="Drama" class="nav-pill">Drama</button>
+        <button type="button" data-vibe-genre="Fantasy" class="nav-pill">Fantasy</button>
+        <button type="button" data-vibe-genre="Romance" class="nav-pill">Romance</button>
+      </div>
+
+      <div id="vibeLoading" class="hidden surface-panel p-8 flex items-center justify-center gap-3 text-sm text-[#9CA3AF]">
+        <span class="spinner" aria-hidden="true"></span>
+        <span>Memuat anime dari Kitsu API...</span>
+      </div>
+
+      <div id="vibeError" class="hidden surface-panel p-6 border-red-500/40 space-y-3">
+        <p id="vibeErrorText" class="text-sm text-[#FECACA]"></p>
+        <button type="button" id="retryVibeBtn" class="btn-secondary">Coba Lagi</button>
+      </div>
+
+      <div id="vibeEmpty" class="hidden surface-panel p-8 text-center text-sm text-[#9CA3AF]">
+        Tidak ada anime yang cocok dengan filter genre saat ini.
+      </div>
+
+      <div id="vibeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+
+      <div class="flex justify-center">
+        <button type="button" id="vibeLoadMoreBtn" class="hidden btn-secondary">Muat Lebih Banyak</button>
+      </div>
     </section>
 
     <!-- Section 2: Koleksi Saya (Protected Route - User & Creator) -->

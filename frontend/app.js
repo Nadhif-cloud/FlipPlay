@@ -100,6 +100,7 @@ function switchView(viewName) {
   state.activeView = viewName;
 
   getEl('viewCatalog').classList.toggle('hidden', viewName !== 'catalog');
+  getEl('viewVibe').classList.toggle('hidden', viewName !== 'vibe');
   getEl('viewCollection').classList.toggle('hidden', viewName !== 'collection');
   getEl('viewStudio').classList.toggle('hidden', viewName !== 'studio');
 
@@ -110,7 +111,9 @@ function switchView(viewName) {
   getEl('mobileDrawer').classList.add('hidden');
   getEl('mobileMenuBtn').setAttribute('aria-expanded', 'false');
 
-  if (viewName === 'collection') {
+  if (viewName === 'vibe' && vibeState.items.length === 0) {
+    loadVibeGrid({ reset: true });
+  } else if (viewName === 'collection') {
     loadCollection();
   } else if (viewName === 'studio') {
     loadStudioMedia();
@@ -850,6 +853,148 @@ function bindEvents() {
       closeDetailModal();
     }
   });
+
+  getEl('vibeSearchForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    vibeState.search = getEl('vibeSearchInput').value.trim();
+    loadVibeGrid({ reset: true });
+  });
+
+  document.querySelectorAll('[data-vibe-genre]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      vibeState.genre = btn.dataset.vibeGenre;
+      document.querySelectorAll('[data-vibe-genre]').forEach((b) => {
+        b.classList.toggle('is-active', b.dataset.vibeGenre === vibeState.genre);
+      });
+      renderVibeGrid();
+    });
+  });
+
+  getEl('vibeLoadMoreBtn').addEventListener('click', () => loadVibeGrid({ reset: false }));
+  getEl('retryVibeBtn').addEventListener('click', () => loadVibeGrid({ reset: true }));
+}
+
+const KITSU_ANIME_URL = 'https://kitsu.io/api/edge/anime';
+const vibeState = {
+  items: [],
+  nextUrl: null,
+  search: '',
+  genre: 'all',
+};
+
+function normalizeKitsuItem(item, included = []) {
+  const attrs = item.attributes || {};
+  const genreIds = item.relationships?.genres?.data?.map((g) => g.id) || [];
+  const genres = included
+    .filter((r) => r.type === 'genres' && genreIds.includes(r.id))
+    .map((r) => r.attributes?.name)
+    .filter(Boolean);
+  const titles = attrs.titles || {};
+  const score = attrs.averageRating ? (Number(attrs.averageRating) / 10).toFixed(1) : null;
+
+  return {
+    id: item.id,
+    title: titles.en || titles.en_jp || titles.ja_jp || 'Tanpa Judul',
+    episodes: attrs.episodeCount ? `${attrs.episodeCount} Episode` : 'Ongoing',
+    score,
+    genres,
+    synopsis: attrs.synopsis || 'Belum ada sinopsis.',
+    poster: attrs.posterImage?.large || attrs.posterImage?.original || attrs.posterImage?.medium || '',
+  };
+}
+
+function renderVibeGrid() {
+  const grid = getEl('vibeGrid');
+  const empty = getEl('vibeEmpty');
+  const filtered =
+    vibeState.genre === 'all'
+      ? vibeState.items
+      : vibeState.items.filter((item) =>
+          item.genres.some((g) => g.toLowerCase().includes(vibeState.genre.toLowerCase()))
+        );
+
+  if (filtered.length === 0) {
+    grid.innerHTML = '';
+    empty.classList.remove('hidden');
+    return;
+  }
+
+  empty.classList.add('hidden');
+  grid.innerHTML = filtered
+    .map(
+      (item) => `
+      <article class="media-card">
+        ${
+          item.poster
+            ? `<img src="${escapeHtml(item.poster)}" alt="Poster ${escapeHtml(item.title)}" class="w-full h-56 object-cover bg-[#101318]">`
+            : `<div class="w-full h-56 bg-[#101318] flex items-center justify-center text-xs text-[#9CA3AF]">Tanpa Poster</div>`
+        }
+        <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="line-badge">${escapeHtml(item.episodes)}</span>
+              ${item.score ? `<span class="text-xs font-semibold text-[#F4F5F7]">Skor ${escapeHtml(item.score)}</span>` : ''}
+            </div>
+            <h3 class="text-base font-bold text-[#F4F5F7] leading-snug">${escapeHtml(item.title)}</h3>
+            <p class="text-xs text-[#9CA3AF]">${escapeHtml(item.genres.slice(0, 3).join(', ') || 'Anime')}</p>
+            <p class="text-xs text-[#D1D5DB] clamp-2">${escapeHtml(item.synopsis)}</p>
+          </div>
+        </div>
+      </article>
+    `
+    )
+    .join('');
+}
+
+async function loadVibeGrid({ reset = true } = {}) {
+  const loading = getEl('vibeLoading');
+  const errorBox = getEl('vibeError');
+  const empty = getEl('vibeEmpty');
+  const loadMoreBtn = getEl('vibeLoadMoreBtn');
+
+  if (reset) {
+    vibeState.items = [];
+    vibeState.nextUrl = null;
+    getEl('vibeGrid').innerHTML = '';
+    loading.classList.remove('hidden');
+    loadMoreBtn.classList.add('hidden');
+  } else {
+    if (!vibeState.nextUrl) return;
+    loadMoreBtn.disabled = true;
+    loadMoreBtn.textContent = 'Memuat...';
+  }
+
+  errorBox.classList.add('hidden');
+  empty.classList.add('hidden');
+
+  try {
+    let url = vibeState.nextUrl;
+    if (reset) {
+      const u = new URL(KITSU_ANIME_URL);
+      u.searchParams.set('page[limit]', '12');
+      u.searchParams.set('sort', '-userCount');
+      u.searchParams.set('include', 'genres');
+      if (vibeState.search) u.searchParams.set('filter[text]', vibeState.search);
+      url = u.toString();
+    }
+
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Kitsu API merespons ${res.status}.`);
+    const json = await res.json();
+    const mapped = (json.data || []).map((item) => normalizeKitsuItem(item, json.included || []));
+    vibeState.items = reset ? mapped : [...vibeState.items, ...mapped];
+    vibeState.nextUrl = json.links?.next || null;
+
+    renderVibeGrid();
+    loadMoreBtn.classList.toggle('hidden', !vibeState.nextUrl);
+  } catch (err) {
+    getEl('vibeErrorText').textContent = err.message || 'Gagal memuat data dari Kitsu API.';
+    errorBox.classList.remove('hidden');
+  } finally {
+    loading.classList.add('hidden');
+    loadMoreBtn.disabled = false;
+    loadMoreBtn.textContent = 'Muat Lebih Banyak';
+  }
 }
 
 async function init() {

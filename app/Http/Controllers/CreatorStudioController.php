@@ -69,7 +69,7 @@ class CreatorStudioController extends Controller
 
         // Ganti gambar cover jika ada file baru dan hapus gambar lama agar storage tetap bersih.
         if ($request->hasFile('cover')) {
-            if ($media->cover_path) {
+            if ($media->cover_path && ! str_starts_with($media->cover_path, 'http')) {
                 Storage::disk('public')->delete($media->cover_path);
             }
 
@@ -88,7 +88,7 @@ class CreatorStudioController extends Controller
         }
 
         // Hapus file cover lama sebelum menyimpan file cover baru ke storage public.
-        if ($media->cover_path) {
+        if ($media->cover_path && ! str_starts_with($media->cover_path, 'http')) {
             Storage::disk('public')->delete($media->cover_path);
         }
 
@@ -110,7 +110,7 @@ class CreatorStudioController extends Controller
         }
 
         // Ikut hapus file cover dari storage saat konten media dihapus.
-        if ($media->cover_path) {
+        if ($media->cover_path && ! str_starts_with($media->cover_path, 'http')) {
             Storage::disk('public')->delete($media->cover_path);
         }
 

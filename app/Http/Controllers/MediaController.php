@@ -24,7 +24,7 @@ class MediaController extends Controller
             ->searchByTitle($keyword)
             ->ofType($type)
             ->orderBy('id')
-            ->paginate(10)
+            ->paginate(24)
             ->withQueryString();
 
         return MediaResource::collection($media);
@@ -59,7 +59,7 @@ class MediaController extends Controller
         $data = $request->safe()->except('cover');
 
         if ($request->hasFile('cover')) {
-            if ($media->cover_path) {
+            if ($media->cover_path && ! str_starts_with($media->cover_path, 'http')) {
                 Storage::disk('public')->delete($media->cover_path);
             }
 
@@ -73,7 +73,7 @@ class MediaController extends Controller
 
     public function destroy(Media $media): JsonResponse
     {
-        if ($media->cover_path) {
+        if ($media->cover_path && ! str_starts_with($media->cover_path, 'http')) {
             Storage::disk('public')->delete($media->cover_path);
         }
 
