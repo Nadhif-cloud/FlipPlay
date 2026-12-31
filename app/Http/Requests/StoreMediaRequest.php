@@ -95,6 +95,7 @@ class StoreMediaRequest extends FormRequest
             'release_year.min' => 'Tahun rilis minimal 1900.',
             'release_year.max' => 'Tahun rilis tidak boleh melebihi 2100.',
             'cover.file' => 'Input cover harus berupa file.',
+            'cover.uploaded' => 'File cover gagal diunggah. Pastikan ukuran gambar maksimal 2 MB.',
             'cover.image' => 'File cover harus berupa gambar.',
             'cover.mimes' => 'Format gambar cover hanya boleh jpg, jpeg, png, atau webp.',
             'cover.max' => 'Ukuran file gambar cover maksimal 2 MB.',

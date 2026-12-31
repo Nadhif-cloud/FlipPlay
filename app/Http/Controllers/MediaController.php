@@ -31,7 +31,8 @@ class MediaController extends Controller
         } elseif ($sort === 'latest') {
             $query->orderByDesc('release_year')->orderByDesc('id');
         } else {
-            $query->orderBy('id');
+            // Tampilkan media terbaru di urutan paling atas agar konten baru dari Creator Studio langsung terlihat.
+            $query->orderByDesc('id');
         }
 
         $media = $query->paginate(24)->withQueryString();

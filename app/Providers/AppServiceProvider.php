@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\User;
+use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
@@ -17,6 +18,15 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Teruskan variabel TEMP/TMP Windows saat menjalankan php artisan serve agar unggah file tidak gagal.
+        if ($this->app->runningInConsole() && class_exists(ServeCommand::class)) {
+            foreach (['TEMP', 'TMP', 'USERPROFILE'] as $envKey) {
+                if (! in_array($envKey, ServeCommand::$passthroughVariables, true)) {
+                    ServeCommand::$passthroughVariables[] = $envKey;
+                }
+            }
+        }
+
         // Paksa skema HTTPS pada URL publik (termasuk cover_url) saat berjalan di server production.
         if (config('app.env') === 'production' || str_starts_with((string) config('app.url'), 'https://')) {
             URL::forceScheme('https');

@@ -78,7 +78,21 @@ async function apiFetch(path, options = {}) {
     headers,
   });
 
-  const payload = await response.json().catch(() => ({}));
+  const rawText = await response.text();
+  let payload = {};
+  try {
+    payload = rawText ? JSON.parse(rawText) : {};
+  } catch {
+    // Ekstrak JSON tetap aman meski server lokal mengirim teks peringatan sebelum payload JSON.
+    const jsonStart = rawText.indexOf('{');
+    if (jsonStart !== -1) {
+      try {
+        payload = JSON.parse(rawText.slice(jsonStart));
+      } catch {
+        payload = {};
+      }
+    }
+  }
 
   if (response.status === 401 && state.token && path !== '/login') {
     clearSession();
