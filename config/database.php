@@ -7,8 +7,8 @@ use Pdo\Mysql;
 $mysqlSslCaAttr = class_exists(Mysql::class) ? Mysql::ATTR_SSL_CA : (defined('PDO::MYSQL_ATTR_SSL_CA') ? \PDO::MYSQL_ATTR_SSL_CA : null);
 
 return [
-    // Koneksi database bawaan yang dibaca dari DB_CONNECTION di file .env.
-    'default' => env('DB_CONNECTION', 'sqlite'),
+    // Koneksi database bawaan: otomatis pakai mysql jika Wasmer menyuntikkan DB_HOST dan DB_NAME, selain itu sqlite.
+    'default' => env('DB_CONNECTION', (env('DB_HOST') && env('DB_NAME')) ? 'mysql' : 'sqlite'),
 
     // Daftar driver database yang didukung Laravel.
     'connections' => [
@@ -29,7 +29,7 @@ return [
             'url' => env('DB_URL'),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),
-            'database' => env('DB_DATABASE', 'laravel'),
+            'database' => env('DB_DATABASE', env('DB_NAME', 'laravel')),
             'username' => env('DB_USERNAME', 'root'),
             'password' => env('DB_PASSWORD', ''),
             'unix_socket' => env('DB_SOCKET', ''),
